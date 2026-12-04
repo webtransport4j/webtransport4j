@@ -71,7 +71,15 @@
 </p>
 
 ---
+### AI Usage Disclosure
 
+The core architecture and initial implementation of **webtransport4j** were designed and developed by a human expert. AI-assisted development was subsequently used to refine, extend, and improve the implementation.
+
+Implementation correctness and protocol compliance are assessed through automated tests and interoperability testing against independent client implementations, rather than relying on AI-generated assurances.
+
+AI is used as a development accelerator, not as a source of truth for protocol correctness.
+
+---
 **webtransport4j** is a WebTransport server implementation for the JVM.
 
 It exposes WebTransport sessions, QUIC streams, and datagrams through a Java API while using **Netty HTTP/3 and QUIC** for the underlying transport.
