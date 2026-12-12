@@ -1,0 +1,55 @@
+package io.github.webtransport4j.spring;
+
+import io.github.webtransport4j.api.ReactiveWebTransportHandler;
+import io.github.webtransport4j.api.WebTransportEndpoint;
+import io.github.webtransport4j.api.WebTransportHandler;
+import io.github.webtransport4j.api.WebTransportMetricsListener;
+import io.github.webtransport4j.server.WebTransportServer;
+import io.github.webtransport4j.server.WebTransportServerBuilder;
+import io.netty.handler.codec.quic.QuicTokenHandler;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.context.ApplicationContext;
+import org.springframework.context.ApplicationContextAware;
+import org.springframework.context.annotation.Bean;
+import org.springframework.core.annotation.AnnotationUtils;
+import org.springframework.core.env.Environment;
+
+public class WebTransportAutoConfiguration implements ApplicationContextAware {
+
+  //@ spec_public
+  private ApplicationContext applicationContext;
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   ensures this.applicationContext == applicationContext;
+    @   signals_only RuntimeException;
+    @*/
+  public void setApplicationContext(ApplicationContext applicationContext);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public WebTransportProperties webTransportProperties();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public WebTransportServer webTransportServer( WebTransportProperties properties, ObjectProvider<WebTransportMetricsListener> metricsListenerProvider, ObjectProvider<QuicTokenHandler> tokenHandlerProvider);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public SpringWebTransportServerLifecycle springWebTransportServerLifecycle( WebTransportServer server);
+
+}

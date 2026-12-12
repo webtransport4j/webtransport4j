@@ -1,0 +1,303 @@
+package io.github.webtransport4j.api;
+
+import java.net.SocketAddress;
+import java.security.cert.Certificate;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.concurrent.CompletableFuture;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
+
+public interface WebTransportSession {
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result >= 0L && \result <= io.github.webtransport4j.server.WebTransportProtocolSpec.MAX_QUIC_VAR_INT;
+    @   signals_only RuntimeException;
+    @*/
+  long getSessionStreamId();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result >= 0L;
+    @   signals_only RuntimeException;
+    @*/
+  default long getUniqueSessionId();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  @NonNull String path();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  @Nullable String getSubprotocol();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  @NonNull String getResumptionToken();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  boolean isDraining();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  default void markDraining();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  default void drain();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  default boolean isDrained();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  default boolean isOpen();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  @NonNull CompletableFuture<WebTransportStream> createUniStream();
+
+  /*@ public behavior
+    @   requires priority != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  @NonNull CompletableFuture<WebTransportStream> createUniStream(@NonNull StreamPriority priority);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  default @NonNull CompletableFuture<WebTransportStream> createUniStream( int urgency, boolean incremental);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  @NonNull CompletableFuture<WebTransportStream> createBiStream();
+
+  /*@ public behavior
+    @   requires priority != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  @NonNull CompletableFuture<WebTransportStream> createBiStream(@NonNull StreamPriority priority);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  default @NonNull CompletableFuture<WebTransportStream> createBiStream( int urgency, boolean incremental);
+
+  /*@ public behavior
+    @   requires data != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void sendDatagram(@NonNull WebTransportBuffer data);
+
+  /*@ public behavior
+    @   requires data != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void sendDatagram(byte @NonNull [] data);
+
+  /*@ public behavior
+    @   requires label != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  byte[] exportKeyingMaterial(@NonNull String label, byte @Nullable [] context, int length);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void close();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  default void close(long error, @Nullable String reason);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void abort(long httpErrorCode);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void setOnClosedCallback(@Nullable OnCloseListener onClosedCallback);
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  default int getCloseCode();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  default long getCloseCodeAsLong();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  default @Nullable String getCloseReason();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  default Certificate[] getPeerCertificates();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  default @Nullable SocketAddress getRemoteAddress();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  default @Nullable SocketAddress getLocalAddress();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result >= 0L;
+    @   signals_only RuntimeException;
+    @*/
+  default long getCumulativeBytesSent();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result >= 0L;
+    @   signals_only RuntimeException;
+    @*/
+  default long getCumulativeBytesReceived();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  default boolean isFlowControlEnabled();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  default long getSettingsMaxStreamsUni();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  default long getSettingsMaxStreamsBidi();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  default long getSettingsMaxData();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  default long getPeerSettingsMaxStreamsUni();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  default long getPeerSettingsMaxStreamsBidi();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  default long getPeerSettingsMaxData();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  default boolean isOutboundFlowControlWritable();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  default @NonNull Collection<WebTransportStreamSummary> getActiveStreams();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  default @Nullable WebTransportHandler getBoundHandler();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  default long getInitialMaxStreamsUni();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  default long getInitialMaxStreamsBidi();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  default @Nullable SessionFlowControlPolicy getFlowControlPolicy();
+
+  /*@ public behavior
+    @   requires policy != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  default void setFlowControlPolicy(@NonNull SessionFlowControlPolicy policy);
+
+}

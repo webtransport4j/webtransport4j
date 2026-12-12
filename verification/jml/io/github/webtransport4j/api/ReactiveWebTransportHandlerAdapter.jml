@@ -1,0 +1,85 @@
+package io.github.webtransport4j.api;
+
+import java.net.SocketAddress;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
+import org.reactivestreams.Publisher;
+import org.reactivestreams.Subscriber;
+import org.reactivestreams.Subscription;
+
+public class ReactiveWebTransportHandlerAdapter implements WebTransportHandler {
+
+  //@ spec_public
+  private final Map<Long, ReactiveWebTransportSession> sessions;
+
+  //@ spec_public
+  private final ReactiveWebTransportHandler delegate;
+
+  //@ public invariant this.sessions != null;
+
+  /*@ public behavior
+    @   requires delegate != null;
+    @   ensures this.delegate == delegate;
+    @   signals_only RuntimeException;
+    @*/
+  public ReactiveWebTransportHandlerAdapter(@NonNull ReactiveWebTransportHandler delegate);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public boolean onSessionRequest(@NonNull SessionRequestContext requestContext);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void onSessionReady(@NonNull WebTransportSession session);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void onSessionClosed(@NonNull WebTransportSession session);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void onSessionClosed( @NonNull WebTransportSession session, int closeCode, @Nullable String reason);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void onError(@NonNull WebTransportSession session, @NonNull Throwable cause);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void onConnectionMigration( @NonNull WebTransportSession session, @NonNull SocketAddress oldAddress, @NonNull SocketAddress newAddress);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void onIncomingStream( @NonNull WebTransportSession session, @NonNull WebTransportStream stream);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void onDatagramReceived( @NonNull WebTransportSession session, @NonNull WebTransportBuffer data);
+
+}

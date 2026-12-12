@@ -1,0 +1,48 @@
+package io.github.webtransport4j.server;
+
+import io.github.webtransport4j.api.WebTransportMetricsListener;
+import io.github.webtransport4j.api.WebTransportStream;
+import io.github.webtransport4j.resilience.OverloadProtectionPolicy;
+import io.github.webtransport4j.security.OriginValidator;
+import io.netty.handler.traffic.GlobalTrafficShapingHandler;
+import io.netty.util.AttributeKey;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Supplier;
+
+public final class WebTransportAttributeKeys {
+
+  //@ public static invariant CONNECTION_DRAINING != null;
+  //@ public static invariant REJECTED_CLIENT_STREAMS != null;
+  //@ public static invariant SERVER_KEY != null;
+  //@ public static invariant SESSION_ID_KEY != null;
+  //@ public static invariant SESSION_PATH_KEY != null;
+  //@ public static invariant SELECTED_SUBPROTOCOL != null;
+  //@ public static invariant WT_SESSION_MGR != null;
+  //@ public static invariant PEER_SETTINGS_RECEIVED != null;
+  //@ public static invariant PEER_SETTINGS_VALID != null;
+  //@ public static invariant WT_ENABLED != null;
+  //@ public static invariant ALLOWED_ORIGINS != null;
+  //@ public static invariant GLOBAL_SESSION_COUNT != null;
+  //@ public static invariant GLOBAL_SESSION_SLOTS != null;
+  //@ public static invariant CONNECT_STREAM != null;
+  //@ public static invariant STREAM_TYPE_KEY != null;
+  //@ public static invariant SERVER_INITIATED_KEY != null;
+  //@ public static invariant WT_STREAM_KEY != null;
+  //@ public static invariant STREAM_NOTIFIED != null;
+  //@ public static invariant LOCAL_SETTINGS_MAX_STREAMS_UNI != null;
+  //@ public static invariant LOCAL_SETTINGS_MAX_STREAMS_BIDI != null;
+  //@ public static invariant LOCAL_SETTINGS_MAX_DATA != null;
+  //@ public static invariant PEER_SETTINGS_MAX_STREAMS_UNI != null;
+  //@ public static invariant PEER_SETTINGS_MAX_STREAMS_BIDI != null;
+  //@ public static invariant PEER_SETTINGS_MAX_DATA != null;
+  //@ public static invariant CONN_TRAFFIC_SHAPER != null;
+  //@ public static invariant GLOBAL_TRAFFIC_SHAPER != null;
+  //@ public static invariant METRICS_LISTENER != null;
+  //@ public static invariant MESSAGE_DISPATCHER_SUPPLIER != null;
+  //@ public static invariant SLOW_HANDLER_WARNED != null;
+  //@ public static invariant OVERLOAD_POLICY != null;
+  //@ public static invariant ORIGIN_VALIDATOR != null;
+  //@ public static invariant STRICT_ORIGIN_VALIDATION != null;
+
+}

@@ -1,0 +1,17 @@
+package io.github.webtransport4j.api;
+
+public class StreamBackpressureException extends RuntimeException {
+
+  /*@ public normal_behavior
+    @   ensures getMessage() == message;
+    @ pure
+    @*/
+  public StreamBackpressureException(String message);
+
+  /*@ public normal_behavior
+    @   ensures getMessage() == message;
+    @   ensures getCause() == cause;
+    @ pure
+    @*/
+  public StreamBackpressureException(String message, Throwable cause);
+}

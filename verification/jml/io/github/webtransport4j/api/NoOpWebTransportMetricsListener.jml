@@ -1,0 +1,57 @@
+package io.github.webtransport4j.api;
+
+import org.jspecify.annotations.NonNull;
+
+public final class NoOpWebTransportMetricsListener implements WebTransportMetricsListener {
+
+  //@ public static invariant INSTANCE != null;
+
+  /*@ also
+    @ public normal_behavior
+    @   assignable \nothing;
+    @*/
+  public void onSessionOpened(long sessionId, @NonNull String path);
+
+  /*@ also
+    @ public normal_behavior
+    @   assignable \nothing;
+    @*/
+  public void onSessionClosed(long sessionId, int closeCode);
+
+  /*@ also
+    @ public normal_behavior
+    @   assignable \nothing;
+    @*/
+  public void onStreamOpened(long sessionId, long streamId, boolean bidirectional);
+
+  /*@ also
+    @ public normal_behavior
+    @   assignable \nothing;
+    @*/
+  public void onStreamClosed(long sessionId, long streamId);
+
+  /*@ also
+    @ public normal_behavior
+    @   assignable \nothing;
+    @*/
+  public void onDatagramSent(long sessionId, int bytes);
+
+  /*@ also
+    @ public normal_behavior
+    @   assignable \nothing;
+    @*/
+  public void onDatagramReceived(long sessionId, int bytes);
+
+  /*@ also
+    @ public normal_behavior
+    @   assignable \nothing;
+    @*/
+  public void onDatagramDiscarded(long sessionId, @NonNull String reason);
+
+  /*@ also
+    @ public normal_behavior
+    @   assignable \nothing;
+    @*/
+  public void onConnectionMigration(
+      long sessionId, @NonNull String oldAddress, @NonNull String newAddress);
+}

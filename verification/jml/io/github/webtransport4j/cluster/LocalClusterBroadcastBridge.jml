@@ -1,0 +1,34 @@
+package io.github.webtransport4j.cluster;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
+import org.jspecify.annotations.NonNull;
+
+public class LocalClusterBroadcastBridge implements ClusterBroadcastBridge {
+
+  //@ spec_public
+  private final Map<String, List<Consumer<byte[]>>> listeners;
+
+  //@ public invariant this.listeners != null;
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void publish(@NonNull String topic, byte @NonNull [] payload);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull AutoCloseable subscribe( @NonNull String topic, @NonNull Consumer<byte[]> listener);
+
+}

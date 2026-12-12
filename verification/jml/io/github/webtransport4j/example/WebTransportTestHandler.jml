@@ -1,0 +1,76 @@
+package io.github.webtransport4j.example;
+
+import io.github.webtransport4j.api.WebTransportBuffer;
+import io.github.webtransport4j.api.WebTransportHandler;
+import io.github.webtransport4j.api.WebTransportSession;
+import io.github.webtransport4j.api.WebTransportStream;
+import io.github.webtransport4j.server.WebTransportConfig;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
+import java.util.Queue;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
+import org.jspecify.annotations.NonNull;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public class WebTransportTestHandler implements WebTransportHandler {
+
+  //@ spec_public
+  private final ScheduledExecutorService delayScheduler;
+
+  //@ spec_public
+  private final int maxDelayedTasks;
+
+  /*@ public behavior
+    @   signals_only RuntimeException;
+    @*/
+  public WebTransportTestHandler();
+
+  /*@ public behavior
+    @   ensures this.delayScheduler == delayScheduler;
+    @   ensures this.maxDelayedTasks == maxDelayedTasks;
+    @   signals_only RuntimeException;
+    @*/
+  public WebTransportTestHandler(ScheduledExecutorService delayScheduler, int maxDelayedTasks);
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  public int getAvailableDelayPermits();
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void onSessionReady(@NonNull WebTransportSession session);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void onSessionClosed(@NonNull WebTransportSession session);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void onIncomingStream( @NonNull WebTransportSession session, @NonNull WebTransportStream stream);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void onDatagramReceived( @NonNull WebTransportSession session, @NonNull WebTransportBuffer data);
+
+}

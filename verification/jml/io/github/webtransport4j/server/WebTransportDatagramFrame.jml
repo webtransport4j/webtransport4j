@@ -1,0 +1,43 @@
+package io.github.webtransport4j.server;
+
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.DefaultByteBufHolder;
+import org.jspecify.annotations.NonNull;
+
+public class WebTransportDatagramFrame extends DefaultByteBufHolder implements WebTransportFrame {
+
+  //@ spec_public
+  private final long sessionId;
+
+  /*@ public behavior
+    @   requires data != null;
+    @   ensures this.sessionId == sessionId;
+    @*/
+  public WebTransportDatagramFrame(long sessionId, ByteBuf data);
+
+  /*@ also
+    @ public normal_behavior
+    @   ensures \result == sessionId;
+    @ pure
+    @*/
+  public long sessionId();
+
+  /*@ also
+    @ public behavior
+    @   ensures \result != null;
+    @   ensures \result.sessionId() == sessionId;
+    @*/
+  public @NonNull WebTransportDatagramFrame replace(@NonNull ByteBuf content);
+
+  /*@ also
+    @ public behavior
+    @   ensures \result == this;
+    @*/
+  public @NonNull WebTransportDatagramFrame retain();
+
+  /*@ also
+    @ public behavior
+    @   ensures \result == this;
+    @*/
+  public @NonNull WebTransportDatagramFrame touch();
+}

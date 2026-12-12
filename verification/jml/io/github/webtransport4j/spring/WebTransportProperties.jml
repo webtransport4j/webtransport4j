@@ -1,0 +1,179 @@
+package io.github.webtransport4j.spring;
+
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import java.util.List;
+import org.jspecify.annotations.Nullable;
+
+public class WebTransportProperties {
+
+  //@ spec_public
+  private @Nullable Long maxData;
+
+  //@ spec_public
+  private @Nullable String sslKeyPath;
+
+  //@ spec_public
+  private @Nullable Long idleTimeoutSeconds;
+
+  //@ spec_public
+  private @Nullable Integer port;
+
+  //@ spec_public
+  private @Nullable String transport;
+
+  //@ spec_public
+  private @Nullable String sslCertPath;
+
+  //@ spec_public
+  private @Nullable Long maxStreamsBidi;
+
+  //@ spec_public
+  private @Nullable Integer capsuleMaxLength;
+
+  //@ spec_public
+  private List<String> allowedOrigins;
+
+  //@ spec_public
+  private @Nullable Long maxStreamsUni;
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.port;
+    @   signals_only RuntimeException;
+    @*/
+  public @Nullable Integer getPort();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures this.port == port;
+    @   signals_only RuntimeException;
+    @*/
+  public void setPort(@Nullable Integer port);
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.sslKeyPath;
+    @   signals_only RuntimeException;
+    @*/
+  public @Nullable String getSslKeyPath();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures this.sslKeyPath == sslKeyPath;
+    @   signals_only RuntimeException;
+    @*/
+  public void setSslKeyPath(@Nullable String sslKeyPath);
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.sslCertPath;
+    @   signals_only RuntimeException;
+    @*/
+  public @Nullable String getSslCertPath();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures this.sslCertPath == sslCertPath;
+    @   signals_only RuntimeException;
+    @*/
+  public void setSslCertPath(@Nullable String sslCertPath);
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.allowedOrigins;
+    @   signals_only RuntimeException;
+    @*/
+  public List<String> getAllowedOrigins();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures this.allowedOrigins == allowedOrigins;
+    @   signals_only RuntimeException;
+    @*/
+  public void setAllowedOrigins(List<String> allowedOrigins);
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.transport;
+    @   signals_only RuntimeException;
+    @*/
+  public @Nullable String getTransport();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures this.transport == transport;
+    @   signals_only RuntimeException;
+    @*/
+  public void setTransport(@Nullable String transport);
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.idleTimeoutSeconds;
+    @   signals_only RuntimeException;
+    @*/
+  public @Nullable Long getIdleTimeoutSeconds();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures this.idleTimeoutSeconds == idleTimeoutSeconds;
+    @   signals_only RuntimeException;
+    @*/
+  public void setIdleTimeoutSeconds(@Nullable Long idleTimeoutSeconds);
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.maxStreamsBidi;
+    @   signals_only RuntimeException;
+    @*/
+  public @Nullable Long getMaxStreamsBidi();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures this.maxStreamsBidi == maxStreamsBidi;
+    @   signals_only RuntimeException;
+    @*/
+  public void setMaxStreamsBidi(@Nullable Long maxStreamsBidi);
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.maxStreamsUni;
+    @   signals_only RuntimeException;
+    @*/
+  public @Nullable Long getMaxStreamsUni();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures this.maxStreamsUni == maxStreamsUni;
+    @   signals_only RuntimeException;
+    @*/
+  public void setMaxStreamsUni(@Nullable Long maxStreamsUni);
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.maxData;
+    @   signals_only RuntimeException;
+    @*/
+  public @Nullable Long getMaxData();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures this.maxData == maxData;
+    @   signals_only RuntimeException;
+    @*/
+  public void setMaxData(@Nullable Long maxData);
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.capsuleMaxLength;
+    @   signals_only RuntimeException;
+    @*/
+  public @Nullable Integer getCapsuleMaxLength();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures this.capsuleMaxLength == capsuleMaxLength;
+    @   signals_only RuntimeException;
+    @*/
+  public void setCapsuleMaxLength(@Nullable Integer capsuleMaxLength);
+
+}

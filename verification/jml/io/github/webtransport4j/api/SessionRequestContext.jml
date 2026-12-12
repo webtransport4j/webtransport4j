@@ -1,0 +1,86 @@
+package io.github.webtransport4j.api;
+
+import java.net.SocketAddress;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
+
+public interface SessionRequestContext {
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  @NonNull String path();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  default @NonNull String basePath();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  default @Nullable String query();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  default @NonNull Map<String, List<String>> queryParams();
+
+  /*@ public behavior
+    @   requires name != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  default @Nullable String queryParam(@NonNull String name);
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  @Nullable String origin();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  @Nullable String authority();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  @Nullable SocketAddress remoteAddress();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  @NonNull Map<String, List<String>> headers();
+
+  /*@ public behavior
+    @   requires name != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  default @Nullable String header(@NonNull String name);
+
+  /*@ public behavior
+    @   requires name != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  default @Nullable String cookie(@NonNull String name);
+
+}

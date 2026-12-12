@@ -1,0 +1,25 @@
+package io.github.webtransport4j.cluster;
+
+import java.util.function.Consumer;
+import org.jspecify.annotations.NonNull;
+
+public interface ClusterBroadcastBridge {
+
+  /*@ public behavior
+    @   requires topic != null;
+    @   requires payload != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void publish(@NonNull String topic, byte @NonNull [] payload);
+
+  /*@ public behavior
+    @   requires topic != null;
+    @   requires listener != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  @NonNull AutoCloseable subscribe(@NonNull String topic, @NonNull Consumer<byte[]> listener);
+
+}

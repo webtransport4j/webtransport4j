@@ -1,0 +1,168 @@
+package io.github.webtransport4j.server;
+
+import io.github.webtransport4j.api.WebTransportHandler;
+import io.github.webtransport4j.api.WebTransportMetricsListener;
+import io.github.webtransport4j.internal.handles.Handles;
+import io.github.webtransport4j.internal.handles.IntHandle;
+import io.github.webtransport4j.internal.handles.RefHandle;
+import io.netty.handler.codec.quic.QuicChannel;
+import io.netty.handler.codec.quic.QuicStreamChannel;
+import io.netty.handler.codec.quic.QuicStreamType;
+import io.netty.util.Attribute;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import java.lang.invoke.MethodHandles;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicIntegerFieldUpdater;
+import java.util.concurrent.atomic.AtomicReferenceFieldUpdater;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public class WebTransportSessionManager {
+
+  //@ spec_public
+  private volatile int occupiedSlots;
+
+  /*@ public behavior
+    @   signals_only RuntimeException;
+    @*/
+  public WebTransportSessionManager();
+
+  /*@ public behavior
+    @   requires sessionFactory != null;
+    @   signals_only RuntimeException;
+    @*/
+  public WebTransportSessionManager(@NonNull WebTransportSessionFactory sessionFactory);
+
+  /*@ behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  boolean reserveSession(int limit);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public boolean reserveSession(@Nullable QuicChannel quic, int configuredLimit);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public static boolean isFlowControlNegotiated(@Nullable QuicChannel quic);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void releaseReservation();
+
+  /*@ behavior
+    @   assignable \nothing;
+    @   ensures \result == this.occupiedSlots;
+    @   signals_only RuntimeException;
+    @*/
+  int getOccupiedSlots();
+
+  /*@ behavior
+    @   requires connectStream != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void registerReserved(@NonNull QuicStreamChannel connectStream);
+
+  /*@ public behavior
+    @   requires connectStream != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void register(@NonNull QuicStreamChannel connectStream);
+
+  /*@ behavior
+    @   requires session != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void putSession( long sessionStreamId, @NonNull NettyWebTransportSession session);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public boolean hasSession(long sessionStreamId);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public @Nullable NettyWebTransportSession get(long sessionStreamId);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public int sessionsSize();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull Collection<NettyWebTransportSession> getSessions();
+
+  /*@ public behavior
+    @   requires connectStreamChannel != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void unregister(@NonNull QuicStreamChannel connectStreamChannel);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void unregister(long sessionStreamId);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void unregister(long sessionStreamId, @Nullable QuicChannel fallbackQuic);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public boolean closeSessionWithFlowControlError(long sessionId);
+
+  /*@ public behavior
+    @   requires session != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void closeSessionWithFlowControlError(@NonNull NettyWebTransportSession session);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void closeAllWithFlowControlError();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void closeAll();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void closeAll(@Nullable QuicChannel quicChannel);
+
+}

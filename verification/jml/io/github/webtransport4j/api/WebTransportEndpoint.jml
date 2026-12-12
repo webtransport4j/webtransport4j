@@ -1,0 +1,25 @@
+package io.github.webtransport4j.api;
+
+import java.lang.annotation.Documented;
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Inherited;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
+
+public @interface WebTransportEndpoint {
+
+  /*@ public normal_behavior
+    @   assignable \nothing;
+    @   ensures \result != null;
+    @ pure
+    @*/
+  String path();
+
+  /*@ public normal_behavior
+    @   assignable \nothing;
+    @ pure
+    @*/
+  boolean isDefault();
+
+}

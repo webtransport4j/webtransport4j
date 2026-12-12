@@ -1,0 +1,108 @@
+package io.github.webtransport4j.resilience;
+
+import java.lang.management.ManagementFactory;
+import java.lang.management.MemoryPoolMXBean;
+import java.lang.management.MemoryType;
+import java.lang.management.MemoryUsage;
+import java.util.Objects;
+import java.util.function.DoubleSupplier;
+import org.jspecify.annotations.NonNull;
+
+public class AdaptiveOverloadProtectionPolicy implements OverloadProtectionPolicy {
+
+  //@ public static invariant DEFAULT_MAX_ACTIVE_SESSIONS == 50000;
+  //@ public static invariant DEFAULT_RETRY_AFTER_SECONDS == 5;
+
+  //@ spec_public
+  private final double maxHeapUsageRatio;
+
+  //@ spec_public
+  private final int maxActiveSessions;
+
+  //@ spec_public
+  private final AdaptiveCircuitBreaker circuitBreaker;
+
+  /*@ public behavior
+    @   signals_only RuntimeException;
+    @*/
+  public AdaptiveOverloadProtectionPolicy();
+
+  /*@ public behavior
+    @   signals_only RuntimeException;
+    @*/
+  public AdaptiveOverloadProtectionPolicy( double maxHeapUsageRatio, int maxActiveSessions, int retryAfterSeconds);
+
+  /*@ public behavior
+    @   requires circuitBreaker != null;
+    @   signals_only RuntimeException;
+    @*/
+  public AdaptiveOverloadProtectionPolicy( double maxHeapUsageRatio, int maxActiveSessions, int retryAfterSeconds, @NonNull AdaptiveCircuitBreaker circuitBreaker);
+
+  /*@ public behavior
+    @   requires circuitBreaker != null;
+    @   requires heapUsageSupplier != null;
+    @   requires maxActiveSessions > 0;
+    @   ensures this.maxHeapUsageRatio == maxHeapUsageRatio;
+    @   ensures this.maxActiveSessions == maxActiveSessions;
+    @   signals_only RuntimeException;
+    @*/
+  public AdaptiveOverloadProtectionPolicy( double maxHeapUsageRatio, int maxActiveSessions, int retryAfterSeconds, @NonNull AdaptiveCircuitBreaker circuitBreaker, @NonNull DoubleSupplier heapUsageSupplier);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public static double calculateHeapUsageRatio();
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull AdmissionResult tryAcquire(int currentActiveSessions);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void recordSuccess();
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void recordFailure();
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void release();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.circuitBreaker;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull AdaptiveCircuitBreaker getCircuitBreaker();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.maxHeapUsageRatio;
+    @   signals_only RuntimeException;
+    @*/
+  public double getMaxHeapUsageRatio();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.maxActiveSessions;
+    @   signals_only RuntimeException;
+    @*/
+  public int getMaxActiveSessions();
+
+}

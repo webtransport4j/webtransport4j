@@ -1,0 +1,493 @@
+package io.github.webtransport4j.server;
+
+import io.github.webtransport4j.api.SessionFlowControlPolicy;
+import io.github.webtransport4j.api.StreamPriority;
+import io.github.webtransport4j.api.WebTransportHandler;
+import io.github.webtransport4j.api.WebTransportSession;
+import io.github.webtransport4j.api.WebTransportStream;
+import io.netty.buffer.ByteBuf;
+import io.netty.channel.ChannelHandler;
+import io.netty.channel.ChannelHandlerContext;
+import io.netty.channel.ChannelPromise;
+import io.netty.handler.codec.quic.QuicStreamChannel;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
+
+public interface NettyWebTransportSession extends WebTransportSession {
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  @NonNull QuicStreamChannel getConnectStream();
+
+  /*@ public behavior
+    @   requires newConnectStream != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void updateConnectStream(@NonNull QuicStreamChannel newConnectStream);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void markDraining();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  long getLastReadTime();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void updateLastReadTime();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  @NonNull Set<QuicStreamChannel> getActiveClientInitiatedUni();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  @NonNull Set<QuicStreamChannel> getActiveServerInitiatedUni();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  @NonNull Set<QuicStreamChannel> getActiveClientInitiatedBi();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  @NonNull Set<QuicStreamChannel> getActiveServerInitiatedBi();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  @NonNull Set<QuicStreamChannel> getAllActiveWebTransportStreams();
+
+  /*@ public behavior
+    @   requires streamChannel != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  default boolean registerActiveClientStream( @NonNull QuicStreamChannel streamChannel, boolean isBidi);
+
+  /*@ also
+    @ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  boolean isFlowControlEnabled();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void setFlowControlEnabled(boolean enabled);
+
+  /*@ also
+    @ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  long getSettingsMaxStreamsUni();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void setSettingsMaxStreamsUni(long value);
+
+  /*@ also
+    @ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  long getSettingsMaxStreamsBidi();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void setSettingsMaxStreamsBidi(long value);
+
+  /*@ also
+    @ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  long getSettingsMaxData();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void setSettingsMaxData(long value);
+
+  /*@ also
+    @ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  long getPeerSettingsMaxStreamsUni();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void setPeerSettingsMaxStreamsUni(long value);
+
+  /*@ also
+    @ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  long getPeerSettingsMaxStreamsBidi();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void setPeerSettingsMaxStreamsBidi(long value);
+
+  /*@ also
+    @ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  long getPeerSettingsMaxData();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void setPeerSettingsMaxData(long value);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  boolean markPeerMaxDataCapsuleReceived();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result >= 0L;
+    @   signals_only RuntimeException;
+    @*/
+  long getClientInitiatedStreamsUni();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void setClientInitiatedStreamsUni(long clientInitiatedStreamsUni);
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result >= 0L;
+    @   signals_only RuntimeException;
+    @*/
+  long getClientInitiatedStreamsBidi();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void setClientInitiatedStreamsBidi(long clientInitiatedStreamsBidi);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  long incrementAndGetClientInitiatedStreamsBidi();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  long incrementAndGetClientInitiatedStreamsUni();
+
+  /*@ also
+    @ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  long getInitialMaxStreamsUni();
+
+  /*@ also
+    @ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  long getInitialMaxStreamsBidi();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  long getInitialMaxData();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void setSubprotocol(@Nullable String subprotocol);
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result >= 0L;
+    @   signals_only RuntimeException;
+    @*/
+  long getServerInitiatedStreamsUni();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result >= 0L;
+    @   signals_only RuntimeException;
+    @*/
+  long getServerInitiatedStreamsBidi();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  long incrementAndGetServerInitiatedStreamsUni();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  long incrementAndGetServerInitiatedStreamsBidi();
+
+  /*@ also
+    @ public behavior
+    @   assignable \nothing;
+    @   ensures \result >= 0L;
+    @   signals_only RuntimeException;
+    @*/
+  long getCumulativeBytesSent();
+
+  /*@ also
+    @ public behavior
+    @   assignable \nothing;
+    @   ensures \result >= 0L;
+    @   signals_only RuntimeException;
+    @*/
+  long getCumulativeBytesReceived();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  long incrementCumulativeBytesSent(long value);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  long incrementCumulativeBytesReceived(long value);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  boolean tryRecordDataBlockedLimit(long peerLimit);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  boolean tryReserveOutboundBytes(long bytesToWrite, long peerLimit);
+
+  /*@ public behavior
+    @   requires dataStream != null;
+    @   requires appErrorCode >= 0L && appErrorCode <= 0xffffffffL;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void resetStream(@NonNull QuicStreamChannel dataStream, long appErrorCode);
+
+  /*@ public behavior
+    @   requires dataStream != null;
+    @   requires appErrorCode >= 0L && appErrorCode <= 0xffffffffL;
+    @   requires reliableSize >= 0L;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  default void resetStream( @NonNull QuicStreamChannel dataStream, long appErrorCode, long reliableSize);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void setCloseCode(long closeCode);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  default void setCloseCode(int closeCode);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void setCloseReason(@Nullable String closeReason);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void rotateResumptionToken();
+
+  /*@ public behavior
+    @   requires streamHandler != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  @NonNull CompletableFuture<WebTransportStream> createUniStream( @NonNull ChannelHandler streamHandler);
+
+  /*@ public behavior
+    @   requires streamHandler != null;
+    @   requires priority != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  @NonNull CompletableFuture<WebTransportStream> createUniStream( @NonNull ChannelHandler streamHandler, @NonNull StreamPriority priority);
+
+  /*@ public behavior
+    @   requires streamHandler != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  @NonNull CompletableFuture<WebTransportStream> createBiStream( @NonNull ChannelHandler streamHandler);
+
+  /*@ public behavior
+    @   requires streamHandler != null;
+    @   requires priority != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  @NonNull CompletableFuture<WebTransportStream> createBiStream( @NonNull ChannelHandler streamHandler, @NonNull StreamPriority priority);
+
+  /*@ also
+    @ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  default @Nullable WebTransportHandler getBoundHandler();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  default void setBoundHandler(@Nullable WebTransportHandler handler);
+
+  /*@ public behavior
+    @   requires consumer != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void onRawDatagram(@NonNull Consumer<ByteBuf> consumer);
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  @Nullable Consumer<ByteBuf> getRawDatagramConsumer();
+
+  /*@ public behavior
+    @   requires data != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void sendDatagramDirect(@NonNull ByteBuf data);
+
+  /*@ also
+    @ public behavior
+    @   assignable \nothing;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  @NonNull SessionFlowControlPolicy getFlowControlPolicy();
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void setFlowControlPolicy(@NonNull SessionFlowControlPolicy policy);
+
+  /*@ also
+    @ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  boolean isOutboundFlowControlWritable();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void notifyOutboundFlowControlPaused();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void notifyOutboundFlowControlResumed();
+
+  /*@ public behavior
+    @   requires ctx != null;
+    @   requires data != null;
+    @   requires promise != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  boolean enqueuePendingOutboundWrite( @NonNull ChannelHandlerContext ctx, @NonNull ByteBuf data, @NonNull ChannelPromise promise);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void drainPendingOutboundWrites();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  boolean hasPendingOutboundWrites();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result >= 0L;
+    @   signals_only RuntimeException;
+    @*/
+  long getPendingOutboundBytes();
+
+}

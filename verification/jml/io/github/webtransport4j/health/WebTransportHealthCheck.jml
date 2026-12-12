@@ -1,0 +1,34 @@
+package io.github.webtransport4j.health;
+
+import io.github.webtransport4j.server.WebTransportServer;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Objects;
+import org.jspecify.annotations.NonNull;
+
+public final class WebTransportHealthCheck {
+
+  /*@ public behavior
+    @   requires server != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public static boolean isAlive(@NonNull WebTransportServer server);
+
+  /*@ public behavior
+    @   requires server != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public static boolean isReady(@NonNull WebTransportServer server);
+
+  /*@ public behavior
+    @   requires server != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public static @NonNull Map<String, Object> getHealthDetails(@NonNull WebTransportServer server);
+
+}

@@ -1,0 +1,15 @@
+package io.github.webtransport4j.security;
+
+public enum ClientAuthMode {
+
+  NONE, OPTIONAL, REQUIRE;
+
+  //@ public static invariant NONE != null;
+  //@ public static invariant OPTIONAL != null;
+  //@ public static invariant REQUIRE != null;
+
+  //@ public static invariant NONE != null;
+  //@ public static invariant OPTIONAL != null;
+  //@ public static invariant REQUIRE != null;
+
+}

@@ -1,0 +1,101 @@
+package io.github.webtransport4j.api;
+
+import java.nio.ByteBuffer;
+import org.jspecify.annotations.NonNull;
+
+public interface WebTransportBuffer extends AutoCloseable {
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result >= 0;
+    @   signals_only RuntimeException;
+    @ pure
+    @*/
+  int readableBytes();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  ByteBuffer nioBuffer();
+
+  /*@ public behavior
+    @   requires bytes >= 0 && bytes <= readableBytes();
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  ByteBuffer skipBytes(int bytes);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  byte[] readBytes();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result == this;
+    @   signals_only RuntimeException;
+    @*/
+  WebTransportBuffer retain();
+
+  /*@ public behavior
+    @   requires index >= 0 && index < readableBytes();
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  default byte getByte(int index);
+
+  /*@ public behavior
+    @   requires readableBytes() >= 1;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  default byte readByte();
+
+  /*@ public behavior
+    @   requires index >= 0 && (long) index + 4L <= readableBytes();
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  default int getInt(int index);
+
+  /*@ public behavior
+    @   requires index >= 0 && (long) index + 8L <= readableBytes();
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  default long getLong(int index);
+
+  /*@ public behavior
+    @   requires expected != null;
+    @   assignable \nothing;
+    @   ensures (readableBytes() != expected.length) ==> !\result;
+    @   signals_only RuntimeException;
+    @*/
+  default boolean equalsBytes(@NonNull byte[] expected);
+
+  /*@ public behavior
+    @   requires prefix != null;
+    @   assignable \nothing;
+    @   ensures (readableBytes() < prefix.length) ==> !\result;
+    @   signals_only RuntimeException;
+    @*/
+  default boolean startsWith(@NonNull byte[] prefix);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void release();
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  default void close();
+}

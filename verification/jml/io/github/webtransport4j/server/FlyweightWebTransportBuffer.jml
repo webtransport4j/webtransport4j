@@ -1,0 +1,162 @@
+package io.github.webtransport4j.server;
+
+import io.github.webtransport4j.api.WebTransportBuffer;
+import io.netty.buffer.ByteBuf;
+import java.nio.ByteBuffer;
+import java.util.Objects;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
+
+public class FlyweightWebTransportBuffer implements WebTransportBuffer {
+
+  //@ spec_public
+  private @Nullable ByteBuf delegate;
+
+  //@ spec_public
+  private final boolean flyweight;
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public static @NonNull FlyweightWebTransportBuffer createFlyweight();
+
+  /*@ public behavior
+    @   requires buf != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public static @NonNull FlyweightWebTransportBuffer wrap(@NonNull ByteBuf buf);
+
+  /*@ protected behavior
+    @   requires delegate != null;
+    @   ensures this.delegate == delegate;
+    @   ensures this.flyweight == flyweight;
+    @   signals_only RuntimeException;
+    @*/
+  protected FlyweightWebTransportBuffer(@Nullable ByteBuf delegate, boolean flyweight);
+
+  /*@ public behavior
+    @   requires buf != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   ensures \result == this;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull FlyweightWebTransportBuffer attach(@NonNull ByteBuf buf);
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  public boolean isReusable();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  public boolean isPromoted();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void detach();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.delegate;
+    @   signals_only RuntimeException;
+    @*/
+  public @Nullable ByteBuf delegate();
+
+  /*@ also
+    @ public behavior
+    @   assignable \nothing;
+    @   ensures \result >= 0;
+    @   signals_only RuntimeException;
+    @*/
+  public int readableBytes();
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public ByteBuffer nioBuffer();
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public ByteBuffer skipBytes(int bytes);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public byte getByte(int index);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public byte readByte();
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public int getInt(int index);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public long getLong(int index);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public boolean equalsBytes(byte @NonNull [] expected);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public boolean startsWith(byte @NonNull [] prefix);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public byte[] readBytes();
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   ensures \result == this;
+    @   signals_only RuntimeException;
+    @*/
+  public WebTransportBuffer retain();
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void release();
+
+}

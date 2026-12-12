@@ -1,0 +1,42 @@
+package io.github.webtransport4j.api;
+
+public interface WebTransportStreamSummary {
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result >= 0L && \result <= io.github.webtransport4j.server.WebTransportProtocolSpec.MAX_QUIC_VAR_INT;
+    @   signals_only RuntimeException;
+    @*/
+  long streamId();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  boolean isBidirectional();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  boolean isLocalCreated();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  boolean isActive();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  boolean isOpen();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  boolean isWritable();
+
+}

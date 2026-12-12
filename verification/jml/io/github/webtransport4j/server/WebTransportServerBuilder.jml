@@ -1,0 +1,804 @@
+package io.github.webtransport4j.server;
+
+import io.github.webtransport4j.api.ReactiveWebTransportHandler;
+import io.github.webtransport4j.api.ReactiveWebTransportHandlerAdapter;
+import io.github.webtransport4j.api.SessionFlowControlPolicy;
+import io.github.webtransport4j.api.WebTransportHandler;
+import io.github.webtransport4j.api.WebTransportMetricsListener;
+import io.github.webtransport4j.cluster.ClusterBroadcastBridge;
+import io.github.webtransport4j.cluster.StatelessTokenSecretProvider;
+import io.github.webtransport4j.resilience.OverloadProtectionPolicy;
+import io.github.webtransport4j.security.ClientAuthMode;
+import io.github.webtransport4j.security.OriginValidator;
+import io.github.webtransport4j.server.ratelimit.RateLimitBackend;
+import io.netty.buffer.ByteBufAllocator;
+import io.netty.handler.codec.quic.QuicConnectionIdGenerator;
+import io.netty.handler.codec.quic.QuicSslContext;
+import io.netty.handler.codec.quic.QuicTokenHandler;
+import io.netty.handler.ssl.ClientAuth;
+import io.netty.handler.traffic.GlobalTrafficShapingHandler;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import java.io.File;
+import java.security.cert.X509Certificate;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
+import javax.net.ssl.TrustManager;
+import javax.net.ssl.TrustManagerFactory;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
+
+public class WebTransportServerBuilder {
+
+  //@ spec_public
+  private final Map<String, WebTransportHandler> handlers;
+
+  //@ spec_public
+  private TrustManagerFactory trustManagerFactory;
+
+  //@ spec_public
+  private String transportType;
+
+  //@ spec_public
+  private Long globalTrafficReadLimit;
+
+  //@ spec_public
+  private Boolean autoTuneUdpSocket;
+
+  //@ spec_public
+  private ClientAuthMode clientAuthMode;
+
+  //@ spec_public
+  private Integer socketCount;
+
+  //@ spec_public
+  private IpRateLimitingHandler ipRateLimitingHandler;
+
+  //@ spec_public
+  private Boolean strictOriginValidation;
+
+  //@ spec_public
+  private Long initialMaxData;
+
+  //@ spec_public
+  private QuicTokenHandler quicTokenHandler;
+
+  //@ spec_public
+  private OverloadProtectionPolicy overloadProtectionPolicy;
+
+  //@ spec_public
+  private Integer port;
+
+  //@ spec_public
+  private OriginValidator originValidator;
+
+  //@ spec_public
+  private Long initialMaxStreamsBidi;
+
+  //@ spec_public
+  private StatelessTokenSecretProvider statelessTokenSecretProvider;
+
+  //@ spec_public
+  private Supplier<MessageDispatcher> messageDispatcherSupplier;
+
+  //@ spec_public
+  private String sslKeyPath;
+
+  //@ spec_public
+  private File trustCertFile;
+
+  //@ spec_public
+  private ClusterBroadcastBridge clusterBroadcastBridge;
+
+  //@ spec_public
+  private Long globalTrafficWriteLimit;
+
+  //@ spec_public
+  private ByteBufAllocator byteBufAllocator;
+
+  //@ spec_public
+  private QuicSslContext sslContext;
+
+  //@ spec_public
+  private Long initialMaxStreamsUni;
+
+  //@ spec_public
+  private List<String> allowedOrigins;
+
+  //@ spec_public
+  private GlobalTrafficShapingHandler trafficShaper;
+
+  //@ spec_public
+  private Integer capsuleMaxLength;
+
+  //@ spec_public
+  private QuicConnectionIdGenerator connectionIdGenerator;
+
+  //@ spec_public
+  private SessionFlowControlPolicy flowControlPolicy;
+
+  //@ spec_public
+  private WebTransportHandler defaultHandler;
+
+  //@ spec_public
+  private String sslCertPath;
+
+  //@ spec_public
+  private RateLimitBackend rateLimitBackend;
+
+  //@ spec_public
+  private Long idleTimeoutSeconds;
+
+  //@ spec_public
+  private WebTransportMetricsListener metricsListener;
+
+  //@ spec_public
+  private X509Certificate[] trustCertificates;
+
+  //@ spec_public
+  private String host;
+
+  //@ spec_public
+  private TrustManager trustManager;
+
+  //@ public invariant this.handlers != null;
+
+  /*@ public behavior
+    @   signals_only RuntimeException;
+    @*/
+  public WebTransportServerBuilder();
+
+  /*@ public behavior
+    @   requires port >= 0 && port <= 65535;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   ensures \result == this;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder port(int port);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures this.host == host;
+    @   ensures \result == this;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder host(@Nullable String host);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures this.sslKeyPath == sslKeyPath;
+    @   ensures \result == this;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder sslKeyPath(@Nullable String sslKeyPath);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures this.sslCertPath == sslCertPath;
+    @   ensures \result == this;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder sslCertPath(@Nullable String sslCertPath);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   ensures \result == this;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder ssl( @Nullable String keyPath, @Nullable String certPath);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures this.sslContext == sslContext;
+    @   ensures \result == this;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder sslContext(@Nullable QuicSslContext sslContext);
+
+  /*@ public behavior
+    @   requires allowedOrigins != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   ensures \result == this;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder allowedOrigins(@NonNull List<String> allowedOrigins);
+
+  /*@ public behavior
+    @   requires origins != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   ensures \result == this;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder allowedOrigins(@NonNull String... origins);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures this.clientAuthMode == clientAuthMode;
+    @   ensures \result == this;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder clientAuth(@Nullable ClientAuthMode clientAuthMode);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   ensures \result == this;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder clientAuth(@Nullable ClientAuth clientAuth);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   ensures \result == this;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder trustManager(@Nullable File trustCertFile);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   ensures \result == this;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder trustManager( X509Certificate @Nullable ... certificates);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   ensures \result == this;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder trustManager( @Nullable TrustManagerFactory trustManagerFactory);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   ensures \result == this;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder trustManager(@Nullable TrustManager trustManager);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures this.originValidator == originValidator;
+    @   ensures \result == this;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder originValidator( @Nullable OriginValidator originValidator);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   ensures \result == this;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder strictOriginValidation(boolean strictOriginValidation);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures this.metricsListener == metricsListener;
+    @   ensures \result == this;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder metricsListener( @Nullable WebTransportMetricsListener metricsListener);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   ensures \result == this;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder flowControlPolicy( @Nullable SessionFlowControlPolicy flowControlPolicy);
+
+  /*@ behavior
+    @   assignable \nothing;
+    @   ensures \result == this.flowControlPolicy;
+    @   signals_only RuntimeException;
+    @*/
+  SessionFlowControlPolicy getFlowControlPolicy();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures this.capsuleMaxLength == capsuleMaxLength;
+    @   ensures \result == this;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder capsuleMaxLength( @Nullable Integer capsuleMaxLength);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures this.quicTokenHandler == quicTokenHandler;
+    @   ensures \result == this;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder quicTokenHandler( @Nullable QuicTokenHandler quicTokenHandler);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures this.connectionIdGenerator == connectionIdGenerator;
+    @   ensures \result == this;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder connectionIdGenerator( @Nullable QuicConnectionIdGenerator connectionIdGenerator);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   ensures \result == this;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder serverId(int serverId);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures this.transportType == transportType;
+    @   ensures \result == this;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder transportType(@Nullable String transportType);
+
+  /*@ public behavior
+    @   requires unit != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   ensures \result == this;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder idleTimeout(long timeout, @NonNull TimeUnit unit);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   ensures \result == this;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder maxStreams(long maxBidi, long maxUni);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   ensures \result == this;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder maxStreamsBidi(long maxBidi);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   ensures \result == this;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder maxStreamsUni(long maxUni);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   ensures \result == this;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder maxData(long maxData);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures this.overloadProtectionPolicy == overloadProtectionPolicy;
+    @   ensures \result == this;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder overloadProtectionPolicy( @Nullable OverloadProtectionPolicy overloadProtectionPolicy);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   ensures \result == this;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder autoTuneUdpSocket(boolean autoTuneUdpSocket);
+
+  /*@ public behavior
+    @   requires defaultHandler != null;
+    @   assignable \everything;
+    @   ensures this.defaultHandler == defaultHandler;
+    @   ensures \result == this;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder defaultHandler( @NonNull WebTransportHandler defaultHandler);
+
+  /*@ public behavior
+    @   requires defaultReactiveHandler != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   ensures \result == this;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder defaultReactiveHandler( @NonNull ReactiveWebTransportHandler defaultReactiveHandler);
+
+  /*@ public behavior
+    @   requires path != null;
+    @   requires handler != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   ensures \result == this;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder handler( @NonNull String path, @NonNull WebTransportHandler handler);
+
+  /*@ public behavior
+    @   requires path != null;
+    @   requires reactiveHandler != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   ensures \result == this;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder reactiveHandler( @NonNull String path, @NonNull ReactiveWebTransportHandler reactiveHandler);
+
+  /*@ public behavior
+    @   requires dispatcher != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   ensures \result == this;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder messageDispatcher( @NonNull MessageDispatcher dispatcher);
+
+  /*@ public behavior
+    @   requires supplier != null;
+    @   assignable \everything;
+    @   ensures this.messageDispatcherSupplier == supplier;
+    @   ensures \result == this;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder messageDispatcherSupplier( @NonNull Supplier<MessageDispatcher> supplier);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   ensures \result == this;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder socketCount(int socketCount);
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.socketCount;
+    @   signals_only RuntimeException;
+    @*/
+  public @Nullable Integer getSocketCount();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures this.byteBufAllocator == byteBufAllocator;
+    @   ensures \result == this;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder byteBufAllocator( @Nullable ByteBufAllocator byteBufAllocator);
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.byteBufAllocator;
+    @   signals_only RuntimeException;
+    @*/
+  public @Nullable ByteBufAllocator getByteBufAllocator();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures this.trafficShaper == trafficShaper;
+    @   ensures \result == this;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder trafficShaper( @Nullable GlobalTrafficShapingHandler trafficShaper);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   ensures \result == this;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder globalTrafficLimits(long writeLimit, long readLimit);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures this.statelessTokenSecretProvider == provider;
+    @   ensures \result == this;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder statelessTokenSecretProvider( @Nullable StatelessTokenSecretProvider provider);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures this.clusterBroadcastBridge == bridge;
+    @   ensures \result == this;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder clusterBroadcastBridge( @Nullable ClusterBroadcastBridge bridge);
+
+  /*@ behavior
+    @   assignable \nothing;
+    @   ensures \result == this.port;
+    @   signals_only RuntimeException;
+    @*/
+  Integer getPort();
+
+  /*@ behavior
+    @   assignable \nothing;
+    @   ensures \result == this.host;
+    @   signals_only RuntimeException;
+    @*/
+  String getHost();
+
+  /*@ behavior
+    @   assignable \nothing;
+    @   ensures \result == this.sslKeyPath;
+    @   signals_only RuntimeException;
+    @*/
+  String getSslKeyPath();
+
+  /*@ behavior
+    @   assignable \nothing;
+    @   ensures \result == this.sslCertPath;
+    @   signals_only RuntimeException;
+    @*/
+  String getSslCertPath();
+
+  /*@ behavior
+    @   assignable \nothing;
+    @   ensures \result == this.sslContext;
+    @   signals_only RuntimeException;
+    @*/
+  QuicSslContext getSslContext();
+
+  /*@ behavior
+    @   assignable \nothing;
+    @   ensures \result == this.allowedOrigins;
+    @   signals_only RuntimeException;
+    @*/
+  List<String> getAllowedOrigins();
+
+  /*@ behavior
+    @   assignable \nothing;
+    @   ensures \result == this.metricsListener;
+    @   signals_only RuntimeException;
+    @*/
+  WebTransportMetricsListener getMetricsListener();
+
+  /*@ behavior
+    @   assignable \nothing;
+    @   ensures \result == this.quicTokenHandler;
+    @   signals_only RuntimeException;
+    @*/
+  QuicTokenHandler getQuicTokenHandler();
+
+  /*@ behavior
+    @   assignable \nothing;
+    @   ensures \result == this.connectionIdGenerator;
+    @   signals_only RuntimeException;
+    @*/
+  QuicConnectionIdGenerator getConnectionIdGenerator();
+
+  /*@ behavior
+    @   assignable \nothing;
+    @   ensures \result == this.transportType;
+    @   signals_only RuntimeException;
+    @*/
+  String getTransportType();
+
+  /*@ behavior
+    @   assignable \nothing;
+    @   ensures \result == this.idleTimeoutSeconds;
+    @   signals_only RuntimeException;
+    @*/
+  Long getIdleTimeoutSeconds();
+
+  /*@ behavior
+    @   assignable \nothing;
+    @   ensures \result == this.initialMaxStreamsBidi;
+    @   signals_only RuntimeException;
+    @*/
+  Long getInitialMaxStreamsBidi();
+
+  /*@ behavior
+    @   assignable \nothing;
+    @   ensures \result == this.initialMaxStreamsUni;
+    @   signals_only RuntimeException;
+    @*/
+  Long getInitialMaxStreamsUni();
+
+  /*@ behavior
+    @   assignable \nothing;
+    @   ensures \result == this.initialMaxData;
+    @   signals_only RuntimeException;
+    @*/
+  Long getInitialMaxData();
+
+  /*@ behavior
+    @   assignable \nothing;
+    @   ensures \result == this.defaultHandler;
+    @   signals_only RuntimeException;
+    @*/
+  WebTransportHandler getDefaultHandler();
+
+  /*@ behavior
+    @   assignable \nothing;
+    @   ensures \result == this.handlers;
+    @   signals_only RuntimeException;
+    @*/
+  Map<String, WebTransportHandler> getHandlers();
+
+  /*@ behavior
+    @   assignable \nothing;
+    @   ensures \result == this.messageDispatcherSupplier;
+    @   signals_only RuntimeException;
+    @*/
+  Supplier<MessageDispatcher> getMessageDispatcherSupplier();
+
+  /*@ behavior
+    @   assignable \nothing;
+    @   ensures \result == this.trafficShaper;
+    @   signals_only RuntimeException;
+    @*/
+  GlobalTrafficShapingHandler getTrafficShaper();
+
+  /*@ behavior
+    @   assignable \nothing;
+    @   ensures \result == this.globalTrafficWriteLimit;
+    @   signals_only RuntimeException;
+    @*/
+  Long getGlobalTrafficWriteLimit();
+
+  /*@ behavior
+    @   assignable \nothing;
+    @   ensures \result == this.globalTrafficReadLimit;
+    @   signals_only RuntimeException;
+    @*/
+  Long getGlobalTrafficReadLimit();
+
+  /*@ behavior
+    @   assignable \nothing;
+    @   ensures \result == this.statelessTokenSecretProvider;
+    @   signals_only RuntimeException;
+    @*/
+  StatelessTokenSecretProvider getStatelessTokenSecretProvider();
+
+  /*@ behavior
+    @   assignable \nothing;
+    @   ensures \result == this.clusterBroadcastBridge;
+    @   signals_only RuntimeException;
+    @*/
+  ClusterBroadcastBridge getClusterBroadcastBridge();
+
+  /*@ behavior
+    @   assignable \nothing;
+    @   ensures \result == this.overloadProtectionPolicy;
+    @   signals_only RuntimeException;
+    @*/
+  OverloadProtectionPolicy getOverloadProtectionPolicy();
+
+  /*@ behavior
+    @   assignable \nothing;
+    @   ensures \result == this.autoTuneUdpSocket;
+    @   signals_only RuntimeException;
+    @*/
+  Boolean getAutoTuneUdpSocket();
+
+  /*@ behavior
+    @   assignable \nothing;
+    @   ensures \result == this.clientAuthMode;
+    @   signals_only RuntimeException;
+    @*/
+  ClientAuthMode getClientAuthMode();
+
+  /*@ behavior
+    @   assignable \nothing;
+    @   ensures \result == this.trustCertFile;
+    @   signals_only RuntimeException;
+    @*/
+  File getTrustCertFile();
+
+  /*@ behavior
+    @   assignable \nothing;
+    @   ensures \result == this.trustCertificates;
+    @   signals_only RuntimeException;
+    @*/
+  X509Certificate[] getTrustCertificates();
+
+  /*@ behavior
+    @   assignable \nothing;
+    @   ensures \result == this.trustManagerFactory;
+    @   signals_only RuntimeException;
+    @*/
+  TrustManagerFactory getTrustManagerFactory();
+
+  /*@ behavior
+    @   assignable \nothing;
+    @   ensures \result == this.trustManager;
+    @   signals_only RuntimeException;
+    @*/
+  TrustManager getTrustManager();
+
+  /*@ behavior
+    @   assignable \nothing;
+    @   ensures \result == this.originValidator;
+    @   signals_only RuntimeException;
+    @*/
+  OriginValidator getOriginValidator();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures this.ipRateLimitingHandler == ipRateLimitingHandler;
+    @   ensures \result == this;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder ipRateLimitingHandler( @Nullable IpRateLimitingHandler ipRateLimitingHandler);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures this.rateLimitBackend == rateLimitBackend;
+    @   ensures \result == this;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServerBuilder rateLimitBackend( @Nullable RateLimitBackend rateLimitBackend);
+
+  /*@ behavior
+    @   assignable \nothing;
+    @   ensures \result == this.strictOriginValidation;
+    @   signals_only RuntimeException;
+    @*/
+  Boolean getStrictOriginValidation();
+
+  /*@ behavior
+    @   assignable \nothing;
+    @   ensures \result == this.ipRateLimitingHandler;
+    @   signals_only RuntimeException;
+    @*/
+  @Nullable IpRateLimitingHandler getIpRateLimitingHandler();
+
+  /*@ behavior
+    @   assignable \nothing;
+    @   ensures \result == this.rateLimitBackend;
+    @   signals_only RuntimeException;
+    @*/
+  @Nullable RateLimitBackend getRateLimitBackend();
+
+  /*@ behavior
+    @   assignable \nothing;
+    @   ensures \result == this.capsuleMaxLength;
+    @   signals_only RuntimeException;
+    @*/
+  @Nullable Integer getCapsuleMaxLength();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportServer build();
+
+}

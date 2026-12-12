@@ -1,0 +1,66 @@
+package io.github.webtransport4j.server;
+
+import io.github.webtransport4j.api.WebTransportHandler;
+import io.github.webtransport4j.api.WebTransportSession;
+import io.github.webtransport4j.api.WebTransportStream;
+import io.netty.buffer.ByteBuf;
+import io.netty.channel.ChannelHandlerContext;
+import java.util.Objects;
+import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+import org.jspecify.annotations.NonNull;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public class ExecutorOffloadDispatcher extends DefaultMessageDispatcher {
+
+  /*@ public behavior
+    @   requires executor != null;
+    @   signals_only RuntimeException;
+    @*/
+  public ExecutorOffloadDispatcher(@NonNull Executor executor);
+
+  /*@ public behavior
+    @   requires executor != null;
+    @   signals_only RuntimeException;
+    @*/
+  public ExecutorOffloadDispatcher(@NonNull Executor executor, boolean shutdownExecutorOnClose);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void handlerAdded(@NonNull ChannelHandlerContext ctx);
+
+  /*@ also
+    @ protected behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  protected void dispatchStreamData( @NonNull WebTransportStream stream, @NonNull ByteBuf content);
+
+  /*@ also
+    @ protected behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  protected void dispatchRawStreamData( @NonNull Consumer<ByteBuf> rawConsumer, @NonNull ByteBuf content);
+
+  /*@ also
+    @ protected behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  protected void dispatchRawDatagramData( @NonNull Consumer<ByteBuf> rawDatagramConsumer, @NonNull ByteBuf content);
+
+  /*@ also
+    @ protected behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  protected void dispatchDatagramData( @NonNull WebTransportHandler handler, @NonNull WebTransportSession session, @NonNull ByteBuf content);
+
+}

@@ -1,0 +1,21 @@
+package io.github.webtransport4j.server;
+
+import io.netty.channel.ChannelHandler;
+import io.netty.channel.ChannelHandlerContext;
+import io.netty.handler.codec.MessageToMessageDecoder;
+import io.netty.handler.codec.http3.Http3DataFrame;
+import java.util.List;
+import org.jspecify.annotations.NonNull;
+
+final class Http3DataToByteBufHandler extends MessageToMessageDecoder<Http3DataFrame> {
+
+  //@ public static invariant INSTANCE != null;
+
+  /*@ also
+    @ protected behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  protected void decode( @NonNull ChannelHandlerContext ctx, @NonNull Http3DataFrame frame, @NonNull List<Object> out);
+
+}

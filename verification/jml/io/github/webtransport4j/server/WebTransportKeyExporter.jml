@@ -1,0 +1,31 @@
+package io.github.webtransport4j.server;
+
+import io.netty.handler.codec.quic.QuicChannel;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
+
+public final class WebTransportKeyExporter {
+
+  //@ public static invariant TLS_EXPORTER_LABEL != null;
+
+  /*@ public behavior
+    @   requires appLabel != null;
+    @   ensures \result != null;
+    @   ensures \result.length >= 10;
+    @*/
+  public static byte[] serializeExporterContext(
+      long sessionId, @NonNull String appLabel, byte @Nullable [] appCtx);
+
+  /*@ public exceptional_behavior
+    @   requires context != null && label != null;
+    @   requires length <= 0;
+    @   signals_only IllegalArgumentException;
+    @ also
+    @ public exceptional_behavior
+    @   requires context != null && label != null;
+    @   requires length > 0 && quic == null;
+    @   signals_only IllegalStateException;
+    @*/
+  public static byte[] exportKeyingMaterial(
+      @Nullable QuicChannel quic, @NonNull String label, byte @NonNull [] context, int length);
+}

@@ -1,0 +1,16 @@
+package io.github.webtransport4j.api;
+
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import org.jspecify.annotations.Nullable;
+
+public interface ZeroCopyBinarySource extends BinarySource {
+
+  /*@ public behavior
+    @   requires maxBytes >= 0;
+    @   assignable \everything;
+    @   ensures \result == null || (\result.remaining() >= 0 && \result.remaining() <= maxBytes);
+    @   signals_only IOException, RuntimeException;
+    @*/
+  @Nullable ByteBuffer readZeroCopyChunk(int maxBytes) throws IOException;
+}

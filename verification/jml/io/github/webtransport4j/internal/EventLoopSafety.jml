@@ -1,0 +1,20 @@
+package io.github.webtransport4j.internal;
+
+import io.netty.channel.EventLoop;
+import io.netty.util.internal.ThreadExecutorMap;
+
+public final class EventLoopSafety {
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public static boolean inEventLoop();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public static void requireBlockingAllowed();
+
+}

@@ -1,0 +1,91 @@
+package io.github.webtransport4j.api;
+
+import org.jspecify.annotations.NonNull;
+
+public interface WebTransportMetricsListener {
+
+  /*@ public behavior
+    @   requires path != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  default void onSessionOpened(long sessionId, @NonNull String path);
+
+  /*@ public behavior
+    @   requires path != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  default void onSessionOpened(long sessionId, long uniqueSessionId, @NonNull String path);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  default void onSessionClosed(long sessionId, int closeCode);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  default void onSessionClosed(long sessionId, long uniqueSessionId, int closeCode);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  default void onStreamOpened(long sessionId, long streamId, boolean bidirectional);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  default void onStreamClosed(long sessionId, long streamId);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  default void onDatagramSent(long sessionId, int bytes);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  default void onDatagramReceived(long sessionId, int bytes);
+
+  /*@ public behavior
+    @   requires reason != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  default void onDatagramDiscarded(long sessionId, @NonNull String reason);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  default void onUdpReceiveBufferErrors(long delta);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  default void onUdpReceiveErrors(long delta);
+
+  /*@ public behavior
+    @   requires oldAddress != null;
+    @   requires newAddress != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  default void onConnectionMigration( long sessionId, @NonNull String oldAddress, @NonNull String newAddress);
+
+  /*@ public behavior
+    @   requires reason != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  default void onSessionRejected(@NonNull String reason);
+
+}

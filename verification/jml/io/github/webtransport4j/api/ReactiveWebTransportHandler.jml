@@ -1,0 +1,78 @@
+package io.github.webtransport4j.api;
+
+import java.net.SocketAddress;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
+import org.reactivestreams.Publisher;
+
+public interface ReactiveWebTransportHandler {
+
+  /*@ public behavior
+    @   requires requestContext != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  default boolean onSessionRequest(@NonNull SessionRequestContext requestContext);
+
+  /*@ public behavior
+    @   requires session != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  default @NonNull Publisher<Void> onSessionReady(@NonNull ReactiveWebTransportSession session);
+
+  /*@ public behavior
+    @   requires session != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  default @NonNull Publisher<Void> onSessionClosed(@NonNull ReactiveWebTransportSession session);
+
+  /*@ public behavior
+    @   requires session != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  default @NonNull Publisher<Void> onSessionClosed( @NonNull ReactiveWebTransportSession session, int closeCode, @Nullable String reason);
+
+  /*@ public behavior
+    @   requires session != null;
+    @   requires cause != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  default @NonNull Publisher<Void> onError( @NonNull ReactiveWebTransportSession session, @NonNull Throwable cause);
+
+  /*@ public behavior
+    @   requires session != null;
+    @   requires oldAddress != null;
+    @   requires newAddress != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  default @NonNull Publisher<Void> onConnectionMigration( @NonNull ReactiveWebTransportSession session, @NonNull SocketAddress oldAddress, @NonNull SocketAddress newAddress);
+
+  /*@ public behavior
+    @   requires session != null;
+    @   requires stream != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  default @NonNull Publisher<Void> onIncomingStream( @NonNull ReactiveWebTransportSession session, @NonNull ReactiveWebTransportStream stream);
+
+  /*@ public behavior
+    @   requires session != null;
+    @   requires data != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  default @NonNull Publisher<Void> onDatagramReceived( @NonNull ReactiveWebTransportSession session, @NonNull WebTransportBuffer data);
+
+}

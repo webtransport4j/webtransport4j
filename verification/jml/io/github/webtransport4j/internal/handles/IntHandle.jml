@@ -1,0 +1,88 @@
+package io.github.webtransport4j.internal.handles;
+
+public abstract class IntHandle<T> {
+
+  /*@ public behavior
+    @   requires obj != null;
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  public abstract int get(T obj);
+
+  /*@ public behavior
+    @   requires obj != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public abstract void set(T obj, int val);
+
+  /*@ public behavior
+    @   requires obj != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public abstract boolean compareAndSet(T obj, int expect, int update);
+
+  /*@ public behavior
+    @   requires obj != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public abstract int incrementAndGet(T obj);
+
+  /*@ public behavior
+    @   requires obj != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public abstract int decrementAndGet(T obj);
+
+  /*@ public behavior
+    @   requires obj != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public abstract int addAndGet(T obj, int delta);
+
+  /*@ public behavior
+    @   requires obj != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public abstract int getAndIncrement(T obj);
+
+  /*@ public behavior
+    @   requires obj != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public abstract int getAndDecrement(T obj);
+
+  /*@ public behavior
+    @   requires obj != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public abstract int getAndAdd(T obj, int delta);
+
+  /*@ public behavior
+    @   requires obj != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public abstract int getAndSet(T obj, int val);
+
+  /*@ public behavior
+    @   requires obj != null && updateFunction != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public int updateAndGet(T obj, java.util.function.IntUnaryOperator updateFunction);
+
+  /*@ public behavior
+    @   requires obj != null && updateFunction != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public int getAndUpdate(T obj, java.util.function.IntUnaryOperator updateFunction);
+}

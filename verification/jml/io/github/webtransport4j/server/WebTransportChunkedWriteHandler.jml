@@ -1,0 +1,44 @@
+package io.github.webtransport4j.server;
+
+import io.github.webtransport4j.api.WebTransportStream;
+import io.netty.buffer.ByteBufAllocator;
+import io.netty.channel.ChannelHandlerContext;
+import io.netty.channel.ChannelPromise;
+import io.netty.handler.stream.ChunkedInput;
+import io.netty.handler.stream.ChunkedWriteHandler;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public class WebTransportChunkedWriteHandler extends ChunkedWriteHandler {
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only Exception;
+    @*/
+  public void write( @NonNull ChannelHandlerContext ctx, @NonNull Object msg, @NonNull ChannelPromise promise) throws Exception;
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only Exception;
+    @*/
+  public void flush(@NonNull ChannelHandlerContext ctx) throws Exception;
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only Exception;
+    @*/
+  public void channelWritabilityChanged(@NonNull ChannelHandlerContext ctx) throws Exception;
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only Exception;
+    @*/
+  public void channelInactive(@NonNull ChannelHandlerContext ctx) throws Exception;
+
+}

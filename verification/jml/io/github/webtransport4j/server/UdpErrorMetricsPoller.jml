@@ -1,0 +1,67 @@
+package io.github.webtransport4j.server;
+
+import io.github.webtransport4j.api.WebTransportMetricsListener;
+import io.github.webtransport4j.internal.EventLoopSafety;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.LockSupport;
+import java.util.function.Supplier;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public final class UdpErrorMetricsPoller {
+
+  //@ public static invariant POLL_SECONDS_KEY != null;
+  //@ public static invariant DEFAULT_POLL_SECONDS == 30;
+
+  //@ spec_public
+  private final ConcurrentMap<Object, Supplier<WebTransportMetricsListener>> listeners;
+
+  //@ spec_public
+  private final Object lifecycleLock;
+
+  //@ public invariant this.listeners != null;
+  //@ public invariant this.lifecycleLock != null;
+
+  /*@ public behavior
+    @   requires key != null;
+    @   requires listenerSupplier != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public static void register( @NonNull Object key, @NonNull Supplier<WebTransportMetricsListener> listenerSupplier);
+
+  /*@ public behavior
+    @   requires key != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public static void unregister(@NonNull Object key);
+
+  /*@ behavior
+    @   requires path != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  static @Nullable long[] readUdpErrorCounters(@NonNull Path path);
+
+  /*@ behavior
+    @   requires reader != null;
+    @   assignable \everything;
+    @   signals_only IOException, RuntimeException;
+    @*/
+  static @Nullable long[] parseUdpErrorCounters(@NonNull BufferedReader reader) throws IOException;
+
+}

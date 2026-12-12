@@ -1,0 +1,11 @@
+package io.github.webtransport4j.api;
+
+public interface OnCloseListener {
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void onClose();
+
+}

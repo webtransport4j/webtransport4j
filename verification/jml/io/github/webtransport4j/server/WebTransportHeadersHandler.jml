@@ -1,0 +1,78 @@
+package io.github.webtransport4j.server;
+
+import io.github.webtransport4j.api.SessionRequestContext;
+import io.github.webtransport4j.api.WebTransportHandler;
+import io.github.webtransport4j.api.WebTransportMetricsListener;
+import io.github.webtransport4j.resilience.OverloadProtectionPolicy;
+import io.github.webtransport4j.security.OriginValidator;
+import io.netty.buffer.Unpooled;
+import io.netty.channel.ChannelFuture;
+import io.netty.channel.ChannelFutureListener;
+import io.netty.channel.ChannelHandler;
+import io.netty.channel.ChannelHandlerContext;
+import io.netty.handler.codec.http.HttpResponseStatus;
+import io.netty.handler.codec.http3.DefaultHttp3Headers;
+import io.netty.handler.codec.http3.DefaultHttp3HeadersFrame;
+import io.netty.handler.codec.http3.Http3DataFrame;
+import io.netty.handler.codec.http3.Http3ErrorCode;
+import io.netty.handler.codec.http3.Http3Headers;
+import io.netty.handler.codec.http3.Http3HeadersFrame;
+import io.netty.handler.codec.http3.Http3RequestStreamInboundHandler;
+import io.netty.handler.codec.http3.Http3UnknownFrame;
+import io.netty.handler.codec.quic.QuicChannel;
+import io.netty.handler.codec.quic.QuicStreamChannel;
+import io.netty.util.Attribute;
+import java.net.URI;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import javax.net.ssl.SSLEngine;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public class WebTransportHeadersHandler extends Http3RequestStreamInboundHandler {
+
+  //@ public static invariant INSTANCE != null;
+  //@ public static invariant UPGRADE_TOKEN_H3 != null;
+  //@ public static invariant UPGRADE_TOKEN_LEGACY != null;
+  //@ public static invariant HEADER_WT_AVAILABLE_PROTOCOLS != null;
+  //@ public static invariant HEADER_WT_PROTOCOL != null;
+
+  /*@ public behavior
+    @   signals_only RuntimeException;
+    @*/
+  public WebTransportHeadersHandler();
+
+  /*@ also
+    @ protected behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  protected void channelRead(@NonNull ChannelHandlerContext ctx, @NonNull Http3HeadersFrame frame);
+
+  /*@ also
+    @ protected behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  protected void channelRead(@NonNull ChannelHandlerContext ctx, @NonNull Http3DataFrame frame);
+
+  /*@ also
+    @ protected behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  protected void channelRead( @NonNull ChannelHandlerContext ctx, @NonNull Http3UnknownFrame frame);
+
+  /*@ also
+    @ protected behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  protected void channelInputClosed(@NonNull ChannelHandlerContext ctx);
+
+}

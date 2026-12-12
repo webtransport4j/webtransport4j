@@ -1,0 +1,42 @@
+package io.github.webtransport4j.api;
+
+import io.github.webtransport4j.server.WebTransportProtocolSpec;
+import org.jspecify.annotations.NonNull;
+
+public interface SessionFlowControlPolicy {
+
+  /*@ public behavior
+    @   requires session != null;
+    @   assignable \everything;
+    @   ensures \result <= WebTransportProtocolSpec.MAX_QUIC_VAR_INT;
+    @   signals_only RuntimeException;
+    @*/
+  long onRequestDataCredit(
+      @NonNull WebTransportSession session, long blockedAtLimit, long cumulativeReceivedBytes);
+
+  /*@ public behavior
+    @   requires session != null;
+    @   assignable \everything;
+    @   ensures \result <= WebTransportProtocolSpec.MAX_WT_STREAMS_LIMIT;
+    @   signals_only RuntimeException;
+    @*/
+  default long onRequestStreamCredit(
+      @NonNull WebTransportSession session,
+      boolean bidirectional,
+      long blockedAtLimit,
+      long currentActiveCount);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result >= 0L;
+    @   signals_only RuntimeException;
+    @*/
+  default long getMaxPendingOutboundBytes();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  static @NonNull SessionFlowControlPolicy denyAll();
+}

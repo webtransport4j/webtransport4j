@@ -1,0 +1,17 @@
+package io.github.webtransport4j.server;
+
+import io.netty.handler.codec.quic.QuicStreamChannel;
+import org.jspecify.annotations.NonNull;
+
+public interface WebTransportSessionFactory {
+
+  /*@ public behavior
+    @   requires connectStream != null;
+    @   requires path != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  @NonNull NettyWebTransportSession createSession( long sessionStreamId, @NonNull QuicStreamChannel connectStream, @NonNull String path, long maxStreamsUni, long maxStreamsBidi, long maxData, long peerMaxStreamsUni, long peerMaxStreamsBidi, long peerMaxData, boolean peerMaxDataNegotiated, boolean flowControlEnabled);
+
+}

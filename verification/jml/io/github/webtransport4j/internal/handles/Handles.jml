@@ -1,0 +1,32 @@
+package io.github.webtransport4j.internal.handles;
+
+import java.lang.invoke.MethodHandles;
+import java.util.concurrent.atomic.AtomicIntegerFieldUpdater;
+import java.util.concurrent.atomic.AtomicLongFieldUpdater;
+import java.util.concurrent.atomic.AtomicReferenceFieldUpdater;
+import java.util.function.Supplier;
+
+public final class Handles {
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public static <T> IntHandle<T> newIntHandle( Class<T> owner, String fieldName, MethodHandles.Lookup lookup, Supplier<AtomicIntegerFieldUpdater<T>> updaterSupplier);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public static <T> LongHandle<T> newLongHandle( Class<T> owner, String fieldName, MethodHandles.Lookup lookup, Supplier<AtomicLongFieldUpdater<T>> updaterSupplier);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public static <T, V> RefHandle<T, V> newRefHandle( Class<T> owner, Class<V> fieldType, String fieldName, MethodHandles.Lookup lookup, Supplier<AtomicReferenceFieldUpdater<T, V>> updaterSupplier);
+
+}

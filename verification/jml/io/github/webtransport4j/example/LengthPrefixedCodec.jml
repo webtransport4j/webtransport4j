@@ -1,0 +1,60 @@
+package io.github.webtransport4j.example;
+
+import io.github.webtransport4j.api.StreamCodec;
+import io.github.webtransport4j.api.WebTransportBuffer;
+import io.github.webtransport4j.server.DefaultNettyWebTransportBuffer;
+import io.github.webtransport4j.server.WebTransportUtils;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+import java.util.function.Consumer;
+import org.jspecify.annotations.NonNull;
+
+public final class LengthPrefixedCodec implements StreamCodec<byte[]> {
+
+  //@ public static invariant DEFAULT_MAX_FRAME_SIZE == 16777216;
+
+  //@ spec_public
+  private final int maxFrameSize;
+
+  /*@ public behavior
+    @   signals_only RuntimeException;
+    @*/
+  public LengthPrefixedCodec();
+
+  /*@ public behavior
+    @   requires maxFrameSize > 0;
+    @   ensures this.maxFrameSize == maxFrameSize;
+    @   signals_only RuntimeException;
+    @*/
+  public LengthPrefixedCodec(int maxFrameSize);
+
+  /*@ public normal_behavior
+    @   assignable \nothing;
+    @   ensures \result == this.maxFrameSize;
+    @ pure
+    @*/
+  public int maxFrameSize();
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportBuffer encode(byte @NonNull [] message);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void decode(@NonNull WebTransportBuffer incoming, @NonNull Consumer<byte[]> consumer);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void close();
+
+}

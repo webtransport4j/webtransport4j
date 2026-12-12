@@ -1,0 +1,101 @@
+package io.github.webtransport4j.observability.otlp;
+
+import io.micrometer.registry.otlp.OtlpConfig;
+import java.time.Duration;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
+
+public class WebTransportOtlpConfig implements OtlpConfig {
+
+  //@ public static invariant DEFAULT_URL != null;
+
+  //@ spec_public
+  private final Map<String, String> resourceAttributes;
+
+  //@ spec_public
+  private final String url;
+
+  //@ spec_public
+  private final boolean enabled;
+
+  //@ spec_public
+  private final Duration step;
+
+  //@ spec_public
+  private final Map<String, String> headers;
+
+  /*@ public behavior
+    @   requires url != null;
+    @   requires step != null;
+    @   requires headers != null;
+    @   requires resourceAttributes != null;
+    @   signals_only RuntimeException;
+    @*/
+  public WebTransportOtlpConfig( @NonNull String url, @NonNull Duration step, @NonNull Map<String, String> headers, @NonNull Map<String, String> resourceAttributes);
+
+  /*@ public behavior
+    @   requires url != null;
+    @   requires step != null;
+    @   requires headers != null;
+    @   requires resourceAttributes != null;
+    @   ensures this.enabled == enabled;
+    @   signals_only RuntimeException;
+    @*/
+  public WebTransportOtlpConfig( boolean enabled, @NonNull String url, @NonNull Duration step, @NonNull Map<String, String> headers, @NonNull Map<String, String> resourceAttributes);
+
+  /*@ also
+    @ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.enabled;
+    @   signals_only RuntimeException;
+    @*/
+  public boolean enabled();
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public @Nullable String get(@NonNull String key);
+
+  /*@ also
+    @ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.url;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull String url();
+
+  /*@ also
+    @ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.step;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull Duration step();
+
+  /*@ also
+    @ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.headers;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull Map<String, String> headers();
+
+  /*@ also
+    @ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.resourceAttributes;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull Map<String, String> resourceAttributes();
+
+}

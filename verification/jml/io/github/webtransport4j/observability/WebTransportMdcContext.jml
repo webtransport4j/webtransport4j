@@ -1,0 +1,13 @@
+package io.github.webtransport4j.observability;
+
+import org.jspecify.annotations.Nullable;
+import org.slf4j.MDC;
+
+public final class WebTransportMdcContext {
+
+  //@ public static invariant KEY_SESSION_ID != null;
+  //@ public static invariant KEY_PATH != null;
+  //@ public static invariant KEY_REMOTE_ADDRESS != null;
+  //@ public static invariant KEY_CONNECTION_ID != null;
+
+}

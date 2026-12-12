@@ -1,0 +1,30 @@
+package io.github.webtransport4j.server;
+
+import static io.github.webtransport4j.server.WebTransportUtils.readVariableLengthInt;
+import io.netty.buffer.ByteBuf;
+import io.netty.channel.ChannelHandler;
+import io.netty.channel.ChannelHandlerContext;
+import io.netty.channel.ChannelInboundHandlerAdapter;
+import io.netty.handler.codec.ByteToMessageDecoder;
+import java.util.List;
+import org.jspecify.annotations.NonNull;
+
+public class WebTransportUniStreamHeaderDecoder extends ByteToMessageDecoder {
+
+  //@ spec_public
+  private final long streamType;
+
+  /*@ public behavior
+    @   ensures this.streamType == streamType;
+    @   signals_only RuntimeException;
+    @*/
+  public WebTransportUniStreamHeaderDecoder(long streamType);
+
+  /*@ also
+    @ protected behavior
+    @   assignable \everything;
+    @   signals_only Exception;
+    @*/
+  protected void decode( @NonNull ChannelHandlerContext ctx, @NonNull ByteBuf in, @NonNull List<Object> out) throws Exception;
+
+}

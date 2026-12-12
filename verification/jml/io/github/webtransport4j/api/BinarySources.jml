@@ -1,0 +1,77 @@
+package io.github.webtransport4j.api;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.nio.channels.ReadableByteChannel;
+import java.nio.file.Path;
+import org.jspecify.annotations.NonNull;
+
+public final class BinarySources {
+
+  /*@ public behavior
+    @   requires data != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public static @NonNull BinarySource fromByteArray(byte @NonNull [] data);
+
+  /*@ public behavior
+    @   requires data != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public static @NonNull BinarySource fromByteArray(byte @NonNull [] data, int offset, int length);
+
+  /*@ public behavior
+    @   requires buffer != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public static @NonNull BinarySource fromByteBuffer(@NonNull ByteBuffer buffer);
+
+  /*@ public behavior
+    @   requires segment != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public static @NonNull BinarySource fromMemorySegment(@NonNull Object segment);
+
+  /*@ public behavior
+    @   requires path != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only IOException, RuntimeException;
+    @*/
+  public static @NonNull BinarySource fromPath(@NonNull Path path) throws IOException;
+
+  /*@ public behavior
+    @   requires file != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only IOException, RuntimeException;
+    @*/
+  public static @NonNull BinarySource fromFile(@NonNull File file) throws IOException;
+
+  /*@ public behavior
+    @   requires in != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only IOException, RuntimeException;
+    @*/
+  public static @NonNull BinarySource fromInputStream(@NonNull InputStream in) throws IOException;
+
+  /*@ public behavior
+    @   requires channel != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only IOException, RuntimeException;
+    @*/
+  public static @NonNull BinarySource fromReadableByteChannel(@NonNull ReadableByteChannel channel) throws IOException;
+
+}

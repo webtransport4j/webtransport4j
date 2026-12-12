@@ -1,0 +1,31 @@
+package io.github.webtransport4j.server;
+
+import io.netty.util.NetUtil;
+import java.net.InetSocketAddress;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public class IpPrefixTrieEngine<V> implements IpFilterEngine<V> {
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void addRule(String cidrOrIp, V value);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public V match(InetSocketAddress address);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public V match(String ip);
+
+}

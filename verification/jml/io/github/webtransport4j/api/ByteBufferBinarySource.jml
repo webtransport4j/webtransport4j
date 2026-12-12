@@ -1,0 +1,44 @@
+package io.github.webtransport4j.api;
+
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
+
+final class ByteBufferBinarySource implements ZeroCopyBinarySource {
+
+  //@ spec_public
+  private final ByteBuffer buffer;
+  //@ spec_public
+  private final int size;
+
+  //@ public invariant buffer != null;
+  //@ public invariant size >= 0;
+
+  /*@ behavior
+    @   requires buffer != null;
+    @   ensures this.buffer == buffer;
+    @   ensures this.size >= 0;
+    @*/
+  ByteBufferBinarySource(@NonNull ByteBuffer buffer);
+
+  /*@ also
+    @ public behavior
+    @   ensures \result >= -1;
+    @*/
+  public int read(@NonNull ByteBuffer dst) throws IOException;
+
+  /*@ also
+    @ public behavior
+    @   requires maxBytes >= 0;
+    @*/
+  public @Nullable ByteBuffer readZeroCopyChunk(int maxBytes);
+
+  /*@ also
+    @ public normal_behavior
+    @   ensures \result == size;
+    @   ensures \result >= 0L;
+    @ pure
+    @*/
+  public long size();
+}

@@ -1,0 +1,8 @@
+package io.github.webtransport4j.server;
+
+import io.netty.channel.ChannelInboundHandler;
+
+public interface MessageDispatcher extends ChannelInboundHandler {
+
+  //@ public instance invariant this instanceof io.netty.channel.ChannelInboundHandler;
+}

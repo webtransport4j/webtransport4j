@@ -1,0 +1,66 @@
+package io.github.webtransport4j.server;
+
+import io.github.webtransport4j.api.WebTransportHandler;
+import io.github.webtransport4j.api.WebTransportMetricsListener;
+import io.netty.channel.ChannelHandlerContext;
+import io.netty.channel.ChannelInboundHandlerAdapter;
+import io.netty.channel.ChannelInitializer;
+import io.netty.handler.codec.http3.DefaultHttp3SettingsFrame;
+import io.netty.handler.codec.http3.Http3ServerConnectionHandler;
+import io.netty.handler.codec.http3.Http3Settings;
+import io.netty.handler.codec.quic.QuicChannel;
+import io.netty.handler.codec.quic.QuicPathEvent;
+import io.netty.handler.ssl.SslHandshakeCompletionEvent;
+import io.netty.handler.traffic.GlobalTrafficShapingHandler;
+import java.net.InetSocketAddress;
+import java.net.SocketAddress;
+import java.util.List;
+import java.util.Objects;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.jspecify.annotations.NonNull;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public class QuicChannelInitializer extends ChannelInitializer<QuicChannel> {
+
+  //@ spec_public
+  private final WebTransportServer server;
+
+  //@ spec_public
+  private final Http3Settings settings;
+
+  //@ spec_public
+  private final List<String> allowedOrigins;
+
+  //@ spec_public
+  private final AtomicInteger globalActiveSessions;
+
+  //@ spec_public
+  private final AtomicInteger globalSessionSlots;
+
+  /*@ public behavior
+    @   ensures this.server == server;
+    @   ensures this.settings == settings;
+    @   ensures this.allowedOrigins == allowedOrigins;
+    @   ensures this.globalActiveSessions == globalActiveSessions;
+    @   ensures this.globalSessionSlots == globalSessionSlots;
+    @   signals_only RuntimeException;
+    @*/
+  public QuicChannelInitializer( WebTransportServer server, Http3Settings settings, List<String> allowedOrigins, AtomicInteger globalActiveSessions, AtomicInteger globalSessionSlots);
+
+  /*@ also
+    @ protected behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  protected void initChannel(@NonNull QuicChannel ch);
+
+  /*@ public behavior
+    @   requires ch != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public static ChannelInboundHandlerAdapter createMigrationHandler(@NonNull QuicChannel ch);
+
+}

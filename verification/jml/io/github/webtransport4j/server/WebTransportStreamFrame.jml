@@ -1,0 +1,55 @@
+package io.github.webtransport4j.server;
+
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.DefaultByteBufHolder;
+import org.jspecify.annotations.NonNull;
+
+class WebTransportStreamFrame extends DefaultByteBufHolder implements WebTransportFrame {
+
+  //@ spec_public
+  private final long sessionId;
+  //@ spec_public
+  private final long streamId;
+  //@ spec_public
+  private final boolean bidirectional;
+
+  /*@ public behavior
+    @   requires data != null;
+    @   ensures this.sessionId == sessionId;
+    @   ensures this.streamId == streamId;
+    @   ensures this.bidirectional == bidirectional;
+    @*/
+  public WebTransportStreamFrame(
+      long sessionId, long streamId, boolean bidirectional, ByteBuf data);
+
+  /*@ also
+    @ public normal_behavior
+    @   ensures \result == sessionId;
+    @ pure
+    @*/
+  public long sessionId();
+
+  /*@ public normal_behavior
+    @   ensures \result == streamId;
+    @ pure
+    @*/
+  public long streamId();
+
+  /*@ public normal_behavior
+    @   ensures \result == bidirectional;
+    @ pure
+    @*/
+  public boolean isBidirectional();
+
+  /*@ also
+    @ public behavior
+    @   ensures \result == this;
+    @*/
+  public @NonNull WebTransportStreamFrame retain();
+
+  /*@ also
+    @ public behavior
+    @   ensures \result == this;
+    @*/
+  public @NonNull WebTransportStreamFrame touch();
+}
