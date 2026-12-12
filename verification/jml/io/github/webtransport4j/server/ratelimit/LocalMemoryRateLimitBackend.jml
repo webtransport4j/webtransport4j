@@ -1,0 +1,34 @@
+package io.github.webtransport4j.server.ratelimit;
+
+import io.github.webtransport4j.internal.handles.Handles;
+import io.github.webtransport4j.internal.handles.IntHandle;
+import java.lang.invoke.MethodHandles;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicIntegerFieldUpdater;
+import java.util.concurrent.atomic.AtomicReference;
+import org.jspecify.annotations.NonNull;
+
+public class LocalMemoryRateLimitBackend implements RateLimitBackend {
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public int incrementAndGet(@NonNull String ip, long nowMinute, int maxTrackedIps);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void clear();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  public int getTrackedIpsCount();
+
+}

@@ -1,0 +1,175 @@
+package io.github.webtransport4j.metrics;
+
+import io.github.webtransport4j.api.WebTransportMetricsListener;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.DistributionSummary;
+import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
+import io.micrometer.core.instrument.binder.MeterBinder;
+import io.micrometer.core.instrument.composite.CompositeMeterRegistry;
+import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
+import org.jspecify.annotations.NonNull;
+
+public class WebTransportMicrometerMetricsListener implements WebTransportMetricsListener, MeterBinder {
+
+  //@ spec_public
+  private final java.util.concurrent.atomic.AtomicReference<java.util.Set<String>> pathTags;
+
+  //@ spec_public
+  private final AtomicLong activeSessions;
+
+  //@ spec_public
+  private final AtomicLong activeStreams;
+
+  //@ spec_public
+  private final Map<String, Long> sessionStartTimes;
+
+  //@ spec_public
+  private final CompositeMeterRegistry registry;
+
+  //@ public invariant this.pathTags != null;
+  //@ public invariant this.activeSessions != null;
+  //@ public invariant this.activeStreams != null;
+  //@ public invariant this.sessionStartTimes != null;
+  //@ public invariant this.registry != null;
+
+  /*@ public behavior
+    @   signals_only RuntimeException;
+    @*/
+  public WebTransportMicrometerMetricsListener();
+
+  /*@ public behavior
+    @   requires prefix != null;
+    @   signals_only RuntimeException;
+    @*/
+  public WebTransportMicrometerMetricsListener(@NonNull String prefix);
+
+  /*@ public behavior
+    @   requires registry != null;
+    @   signals_only RuntimeException;
+    @*/
+  public WebTransportMicrometerMetricsListener(@NonNull MeterRegistry registry);
+
+  /*@ public behavior
+    @   requires prefix != null;
+    @   requires registry != null;
+    @   signals_only RuntimeException;
+    @*/
+  public WebTransportMicrometerMetricsListener( @NonNull String prefix, @NonNull MeterRegistry registry);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void bindTo(@NonNull MeterRegistry registry);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void onSessionOpened(long sessionId, @NonNull String path);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void onSessionOpened(long sessionId, long uniqueSessionId, @NonNull String path);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void onSessionClosed(long sessionId, int closeCode);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void onSessionClosed(long sessionId, long uniqueSessionId, int closeCode);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void onStreamOpened(long sessionId, long streamId, boolean bidirectional);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void onStreamClosed(long sessionId, long streamId);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void onDatagramSent(long sessionId, int bytes);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void onDatagramReceived(long sessionId, int bytes);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void onDatagramDiscarded(long sessionId, @NonNull String reason);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void onUdpReceiveBufferErrors(long delta);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void onUdpReceiveErrors(long delta);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void onSessionRejected(@NonNull String reason);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void onConnectionMigration( long sessionId, @NonNull String oldAddress, @NonNull String newAddress);
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  public long getActiveSessions();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  public long getActiveStreams();
+
+}

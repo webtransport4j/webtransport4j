@@ -1,0 +1,68 @@
+package io.github.webtransport4j.server;
+
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+import io.netty.channel.ChannelHandler.Sharable;
+import io.netty.channel.ChannelHandlerContext;
+import io.netty.channel.ChannelInboundHandlerAdapter;
+import io.netty.handler.codec.http3.Http3UnknownFrame;
+import io.netty.handler.codec.quic.QuicChannel;
+import io.netty.handler.codec.quic.QuicStreamChannel;
+import io.netty.handler.codec.quic.QuicStreamType;
+import io.netty.util.ReferenceCountUtil;
+import java.util.Objects;
+import java.util.function.BiConsumer;
+import org.jspecify.annotations.NonNull;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public final class Http3WtStreamFrameGuard extends ChannelInboundHandlerAdapter {
+
+  //@ public static invariant HANDLER_NAME != null;
+  //@ public static invariant UNIDIRECTIONAL_INSTALLER != null;
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public static @NonNull Http3WtStreamFrameGuard forRequestStream();
+
+  /*@ public behavior
+    @   requires connectionErrorCloser != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public static @NonNull Http3WtStreamFrameGuard forRequestStream( @NonNull BiConsumer<ChannelHandlerContext, Integer> connectionErrorCloser);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public static @NonNull Http3WtStreamFrameGuard forUnidirectionalStream();
+
+  /*@ public behavior
+    @   requires connectionErrorCloser != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public static @NonNull Http3WtStreamFrameGuard forUnidirectionalStream( @NonNull BiConsumer<ChannelHandlerContext, Integer> connectionErrorCloser);
+
+  /*@ public behavior
+    @   requires ctx != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public static void closeWithFrameUnexpected(@NonNull ChannelHandlerContext ctx);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void channelRead(@NonNull ChannelHandlerContext ctx, @NonNull Object msg);
+
+}

@@ -1,0 +1,110 @@
+package io.github.webtransport4j.server;
+
+import io.github.webtransport4j.api.SessionRequestContext;
+import io.netty.handler.codec.http3.Http3Headers;
+import java.net.SocketAddress;
+import java.util.List;
+import java.util.Map;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
+
+public final class DefaultSessionRequestContext implements SessionRequestContext {
+
+  //@ spec_public
+  private final String path;
+  //@ spec_public
+  private final String basePath;
+  //@ spec_public
+  private final String query;
+  //@ spec_public
+  private final Map<String, List<String>> queryParams;
+  //@ spec_public
+  private final String origin;
+  //@ spec_public
+  private final String authority;
+  //@ spec_public
+  private final SocketAddress remoteAddress;
+  //@ spec_public
+  private final Map<String, List<String>> headers;
+
+  //@ public invariant path != null && basePath != null && queryParams != null && headers != null;
+
+  /*@ public behavior
+    @   requires http3Headers != null && path != null;
+    @   ensures this.path == path;
+    @   ensures this.remoteAddress == remoteAddress;
+    @   signals_only RuntimeException;
+    @*/
+  public DefaultSessionRequestContext(
+      @NonNull Http3Headers http3Headers,
+      @NonNull String path,
+      @Nullable SocketAddress remoteAddress);
+
+  /*@ also
+    @ public normal_behavior
+    @   assignable \nothing;
+    @   ensures \result == path;
+    @   ensures \result != null;
+    @ pure
+    @*/
+  public @NonNull String path();
+
+  /*@ also
+    @ public normal_behavior
+    @   assignable \nothing;
+    @   ensures \result == basePath;
+    @   ensures \result != null;
+    @ pure
+    @*/
+  public @NonNull String basePath();
+
+  /*@ also
+    @ public normal_behavior
+    @   assignable \nothing;
+    @   ensures \result == query;
+    @ pure
+    @*/
+  public @Nullable String query();
+
+  /*@ also
+    @ public normal_behavior
+    @   assignable \nothing;
+    @   ensures \result == queryParams;
+    @   ensures \result != null;
+    @ pure
+    @*/
+  public @NonNull Map<String, List<String>> queryParams();
+
+  /*@ also
+    @ public normal_behavior
+    @   assignable \nothing;
+    @   ensures \result == origin;
+    @ pure
+    @*/
+  public @Nullable String origin();
+
+  /*@ also
+    @ public normal_behavior
+    @   assignable \nothing;
+    @   ensures \result == authority;
+    @ pure
+    @*/
+  public @Nullable String authority();
+
+  /*@ also
+    @ public normal_behavior
+    @   assignable \nothing;
+    @   ensures \result == remoteAddress;
+    @ pure
+    @*/
+  public @Nullable SocketAddress remoteAddress();
+
+  /*@ also
+    @ public normal_behavior
+    @   assignable \nothing;
+    @   ensures \result == headers;
+    @   ensures \result != null;
+    @ pure
+    @*/
+  public @NonNull Map<String, List<String>> headers();
+}

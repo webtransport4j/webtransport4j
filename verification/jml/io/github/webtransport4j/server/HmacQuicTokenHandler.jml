@@ -1,0 +1,80 @@
+package io.github.webtransport4j.server;
+
+import io.github.webtransport4j.cluster.StatelessTokenSecretProvider;
+import io.github.webtransport4j.cluster.StaticTokenSecretProvider;
+import io.netty.buffer.ByteBuf;
+import io.netty.handler.codec.quic.QuicTokenHandler;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.util.List;
+import java.util.Objects;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import org.jspecify.annotations.NonNull;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public class HmacQuicTokenHandler implements QuicTokenHandler {
+
+  //@ spec_public
+  private final StatelessTokenSecretProvider secretProvider;
+
+  //@ spec_public
+  private final long expirationMs;
+
+  /*@ public behavior
+    @   signals_only RuntimeException;
+    @*/
+  public HmacQuicTokenHandler();
+
+  /*@ public behavior
+    @   signals_only RuntimeException;
+    @*/
+  public HmacQuicTokenHandler(long expirationMs);
+
+  /*@ public behavior
+    @   signals_only RuntimeException;
+    @*/
+  public HmacQuicTokenHandler(byte[] key, long expirationMs);
+
+  /*@ public behavior
+    @   requires secretProvider != null;
+    @   requires expirationMs > 0;
+    @   ensures this.secretProvider == secretProvider;
+    @   ensures this.expirationMs == expirationMs;
+    @   signals_only RuntimeException;
+    @*/
+  public HmacQuicTokenHandler( @NonNull StatelessTokenSecretProvider secretProvider, long expirationMs);
+
+  /*@ behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  static byte @NonNull [] generateRandomKey();
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public boolean writeToken( @NonNull ByteBuf out, @NonNull ByteBuf dcid, @NonNull InetSocketAddress address);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public int validateToken(@NonNull ByteBuf token, @NonNull InetSocketAddress address);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public int maxTokenLength();
+
+}

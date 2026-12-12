@@ -1,0 +1,65 @@
+package io.github.webtransport4j.server;
+
+import io.netty.handler.codec.quic.QuicConnectionIdGenerator;
+import java.nio.ByteBuffer;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
+
+public class ServerIdConnectionIdGenerator implements QuicConnectionIdGenerator {
+
+  //@ spec_public
+  private final byte[] serverIdBytes;
+
+  //@ public invariant serverIdBytes != null && serverIdBytes.length >= 1 && serverIdBytes.length <= 8;
+
+  /*@ public normal_behavior
+    @   requires serverId >= 0 && serverId <= 255;
+    @   ensures serverIdBytes.length == 1;
+    @   ensures serverIdBytes[0] == (byte) (serverId & 0xFF);
+    @ also
+    @ public exceptional_behavior
+    @   requires serverId < 0 || serverId > 255;
+    @   signals_only IllegalArgumentException;
+    @*/
+  public ServerIdConnectionIdGenerator(int serverId);
+
+  /*@ public behavior
+    @   requires serverIdBytes != null;
+    @   requires serverIdBytes.length >= 1 && serverIdBytes.length <= 8;
+    @   ensures this.serverIdBytes.length == serverIdBytes.length;
+    @*/
+  public ServerIdConnectionIdGenerator(byte @NonNull [] serverIdBytes);
+
+  /*@ also
+    @ public behavior
+    @   requires length >= serverIdBytes.length && length <= DEFAULT_MAX_CONN_ID_LEN;
+    @   ensures \result != null;
+    @*/
+  public @NonNull ByteBuffer newId(int length);
+
+  /*@ also
+    @ public behavior
+    @   requires length >= serverIdBytes.length && length <= DEFAULT_MAX_CONN_ID_LEN;
+    @   ensures \result != null;
+    @*/
+  public @NonNull ByteBuffer newId(@Nullable ByteBuffer buffer, int length);
+
+  /*@ also
+    @ public normal_behavior
+    @   ensures \result == DEFAULT_MAX_CONN_ID_LEN;
+    @ pure
+    @*/
+  public int maxConnectionIdLength();
+
+  /*@ also
+    @ public normal_behavior
+    @   ensures !\result;
+    @ pure
+    @*/
+  public boolean isIdempotent();
+
+  /*@ public behavior
+    @   ensures \result != null && \result.length == serverIdBytes.length;
+    @*/
+  public byte[] getServerIdBytes();
+}

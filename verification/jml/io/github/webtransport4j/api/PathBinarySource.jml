@@ -1,0 +1,52 @@
+package io.github.webtransport4j.api;
+
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.channels.SeekableByteChannel;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import org.jspecify.annotations.NonNull;
+
+final class PathBinarySource implements BinarySource {
+
+  //@ spec_public
+  private final long size;
+
+  /*@ behavior
+    @   signals_only IOException, RuntimeException;
+    @*/
+  PathBinarySource(Path path) throws IOException;
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only IOException, RuntimeException;
+    @*/
+  public int read(@NonNull ByteBuffer dst) throws IOException;
+
+  /*@ also
+    @ public normal_behavior
+    @   assignable \nothing;
+    @   ensures \result == this.size;
+    @   ensures \result >= -1L;
+    @ pure
+    @*/
+  public long size();
+
+  /*@ also
+    @ public normal_behavior
+    @   assignable \nothing;
+    @   ensures \result;
+    @ pure
+    @*/
+  public boolean hasKnownSize();
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only IOException, RuntimeException;
+    @*/
+  public void close() throws IOException;
+
+}

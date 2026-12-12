@@ -15,7 +15,8 @@ from urllib.parse import urlparse
 
 from aioquic.asyncio.client import connect
 from aioquic.asyncio.protocol import QuicConnectionProtocol
-from aioquic.h3.connection import H3_ALPN, H3Connection
+from aioquic.buffer import encode_uint_var
+from aioquic.h3.connection import FrameType, H3_ALPN, H3Connection, StreamType
 from aioquic.h3.events import HeadersReceived, WebTransportStreamDataReceived
 from aioquic.quic.configuration import QuicConfiguration
 from aioquic.quic.events import ConnectionTerminated, QuicEvent, StreamDataReceived, StreamReset
@@ -81,17 +82,24 @@ class RawWebTransportProtocol(QuicConnectionProtocol):
       self, *, session_id: int, data: bytes, unidirectional: bool
   ) -> None:
     """Send a WebTransport stream carrying an arbitrary session identifier."""
-    stream_id = self.http.create_webtransport_stream(
-        session_id=session_id, is_unidirectional=unidirectional
+    stream_id = self._quic.get_next_available_stream_id(
+        is_unidirectional=unidirectional
     )
-    self._quic.send_stream_data(stream_id, data, end_stream=True)
+    prefix = (
+        encode_uint_var(StreamType.WEBTRANSPORT)
+        if unidirectional
+        else encode_uint_var(FrameType.WEBTRANSPORT_STREAM)
+    )
+    self._quic.send_stream_data(
+        stream_id, prefix + encode_uint_var(session_id) + data, end_stream=True
+    )
     self.transmit()
 
   def send_unknown_session_datagram(
       self, *, quarter_session_id: int, data: bytes
   ) -> None:
     """Send an HTTP Datagram carrying an arbitrary quarter stream ID."""
-    self.http.send_datagram(stream_id=quarter_session_id * 4, data=data)
+    self._quic.send_datagram_frame(encode_uint_var(quarter_session_id) + data)
     self.transmit()
 
   async def exchange(self, *, session_id: int, data: bytes) -> bytes:

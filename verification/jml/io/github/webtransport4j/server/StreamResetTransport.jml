@@ -1,0 +1,24 @@
+package io.github.webtransport4j.server;
+
+import io.netty.channel.ChannelFuture;
+import io.netty.handler.codec.quic.QuicStreamChannel;
+import org.jspecify.annotations.NonNull;
+
+public interface StreamResetTransport {
+
+  //@ public static invariant NETTY_DEFAULT != null;
+
+  /*@ public behavior
+    @   requires streamChannel != null;
+    @   requires appErrorCode >= 0L && appErrorCode <= 0xffffffffL;
+    @   requires mappedHttpErrorCode >= WebTransportProtocolSpec.WT_APPLICATION_ERROR_FIRST
+    @         && mappedHttpErrorCode <= WebTransportProtocolSpec.WT_APPLICATION_ERROR_LAST;
+    @   requires wireReliableSize >= 0L && wireReliableSize <= WebTransportProtocolSpec.MAX_QUIC_VAR_INT;
+    @   ensures \result != null;
+    @*/
+  @NonNull ChannelFuture resetSendSide(
+      @NonNull QuicStreamChannel streamChannel,
+      long appErrorCode,
+      long mappedHttpErrorCode,
+      long wireReliableSize);
+}

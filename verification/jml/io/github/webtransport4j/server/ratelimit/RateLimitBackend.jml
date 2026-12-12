@@ -1,0 +1,20 @@
+package io.github.webtransport4j.server.ratelimit;
+
+import org.jspecify.annotations.NonNull;
+
+public interface RateLimitBackend {
+
+  /*@ public behavior
+    @   requires ip != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  int incrementAndGet(@NonNull String ip, long currentMinute, int maxTrackedIps);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void clear();
+
+}

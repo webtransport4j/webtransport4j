@@ -1,0 +1,61 @@
+package io.github.webtransport4j.observability.otlp;
+
+import io.github.webtransport4j.observability.WebTransportTraceContext;
+import io.opentelemetry.api.trace.Span;
+import io.opentelemetry.api.trace.SpanBuilder;
+import io.opentelemetry.api.trace.SpanContext;
+import io.opentelemetry.api.trace.SpanKind;
+import io.opentelemetry.api.trace.StatusCode;
+import io.opentelemetry.api.trace.TraceFlags;
+import io.opentelemetry.api.trace.TraceState;
+import io.opentelemetry.api.trace.Tracer;
+import io.opentelemetry.context.Context;
+import java.util.Objects;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
+
+public class WebTransportOpenTelemetryTracer {
+
+  //@ public static invariant INSTRUMENTATION_NAME != null;
+
+  //@ spec_public
+  private final Tracer tracer;
+
+  /*@ public behavior
+    @   requires tracer != null;
+    @   signals_only RuntimeException;
+    @*/
+  public WebTransportOpenTelemetryTracer(@NonNull Tracer tracer);
+
+  /*@ public behavior
+    @   requires path != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull Span startSessionSpan( long sessionId, @NonNull String path, @Nullable WebTransportTraceContext parentContext);
+
+  /*@ public behavior
+    @   requires span != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void endSessionSpan(@NonNull Span span, int closeCode);
+
+  /*@ public behavior
+    @   requires span != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportTraceContext injectTraceContext(@NonNull Span span);
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.tracer;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull Tracer getTracer();
+
+}

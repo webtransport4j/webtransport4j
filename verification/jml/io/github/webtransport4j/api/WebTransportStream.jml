@@ -1,0 +1,318 @@
+package io.github.webtransport4j.api;
+
+import java.nio.ByteBuffer;
+import java.nio.charset.Charset;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
+
+public interface WebTransportStream {
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result >= 0L && \result <= io.github.webtransport4j.server.WebTransportProtocolSpec.MAX_QUIC_VAR_INT;
+    @   signals_only RuntimeException;
+    @*/
+  long sessionId();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result >= 0L && \result <= io.github.webtransport4j.server.WebTransportProtocolSpec.MAX_QUIC_VAR_INT;
+    @   signals_only RuntimeException;
+    @*/
+  long streamId();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  boolean isBidirectional();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void close();
+
+  /*@ public behavior
+    @   requires appErrorCode >= 0L && appErrorCode <= 0xffffffffL;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void reset(long appErrorCode);
+
+  /*@ public behavior
+    @   requires appErrorCode >= 0L && appErrorCode <= 0xffffffffL;
+    @   requires reliableSize >= 0L;
+    @   requires reliableSize >= 0;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  default void reset(long appErrorCode, long reliableSize);
+
+  /*@ public behavior
+    @   requires consumer != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void onData(@NonNull Consumer<WebTransportBuffer> consumer);
+
+  /*@ public behavior
+    @   requires codec != null;
+    @   requires consumer != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  default <T> void onData(@NonNull StreamCodec<T> codec, @NonNull Consumer<T> consumer);
+
+  /*@ public behavior
+    @   requires listener != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void onClose(@NonNull OnCloseListener listener);
+
+  /*@ public behavior
+    @   requires handler != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void onError(@NonNull Consumer<Throwable> handler);
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  @Nullable Consumer<Throwable> getErrorHandler();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  @Nullable Consumer<WebTransportBuffer> getDataConsumer();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  @Nullable OnCloseListener getCloseHandler();
+
+  /*@ public behavior
+    @   requires data != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  @NonNull CompletableFuture<Void> write(@NonNull WebTransportBuffer data);
+
+  /*@ public behavior
+    @   requires binarySource != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  @NonNull CompletableFuture<Void> write(@NonNull BinarySource binarySource);
+
+  /*@ public behavior
+    @   requires binarySource != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  @NonNull CompletableFuture<Void> write(@NonNull BinarySource binarySource, int chunkSize);
+
+  /*@ public behavior
+    @   requires data != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  @NonNull CompletableFuture<Void> write(byte @NonNull [] data);
+
+  /*@ public behavior
+    @   requires data != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  @NonNull CompletableFuture<Void> write(byte @NonNull [] data, int offset, int length);
+
+  /*@ public behavior
+    @   requires buffer != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  @NonNull CompletableFuture<Void> write(@NonNull ByteBuffer buffer);
+
+  /*@ public behavior
+    @   requires text != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  @NonNull CompletableFuture<Void> writeText(@NonNull String text);
+
+  /*@ public behavior
+    @   requires text != null;
+    @   requires charset != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  @NonNull CompletableFuture<Void> writeText(@NonNull String text, @NonNull Charset charset);
+
+  /*@ public behavior
+    @   requires data != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  default void writeDirect(@NonNull WebTransportBuffer data);
+
+  /*@ public behavior
+    @   requires key != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  boolean hasAttribute(@NonNull String key);
+
+  /*@ public behavior
+    @   requires key != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  @Nullable Object setAttribute(@NonNull String key, @Nullable Object value);
+
+  /*@ public behavior
+    @   requires key != null;
+    @   requires type != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  <T> @Nullable T getAttribute(@NonNull String key, @NonNull Class<T> type);
+
+  /*@ public behavior
+    @   requires key != null;
+    @   requires type != null;
+    @   requires defaultValue != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  <T> @Nullable T getAttributeOrDefault( @NonNull String key, @NonNull Class<T> type, @NonNull T defaultValue);
+
+  /*@ public behavior
+    @   requires key != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  @Nullable Object removeAttribute(@NonNull String key);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void clearAttributes();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  int attributeCount();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  boolean hasAttributes();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  @NonNull Set<String> attributeNames();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  @NonNull Map<String, Object> getAttributes();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  boolean isActive();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  @NonNull CompletableFuture<Void> shutdown(int error);
+
+  /*@ public behavior
+    @   requires priority != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  @NonNull CompletableFuture<Void> setPriority(@NonNull StreamPriority priority);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  default @NonNull CompletableFuture<Void> setPriority(int urgency, boolean incremental);
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  @NonNull StreamPriority getPriority();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  boolean isWritable();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  @NonNull CompletableFuture<Void> waitForWritable();
+
+  /*@ public behavior
+    @   requires listener != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void onWritabilityChanged(@NonNull Consumer<Boolean> listener);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  default void setAutoRead(boolean autoRead);
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  default boolean isAutoRead();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  default void read();
+
+}

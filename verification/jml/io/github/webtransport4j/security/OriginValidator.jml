@@ -1,0 +1,39 @@
+package io.github.webtransport4j.security;
+
+import java.util.Collection;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
+
+public interface OriginValidator {
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  boolean validate(@Nullable String origin, @Nullable String authority);
+
+  /*@ public normal_behavior
+    @   ensures \result != null;
+    @ pure
+    @*/
+  static @NonNull OriginValidator allowAll();
+
+  /*@ public behavior
+    @   requires allowed != null;
+    @   ensures \result != null;
+    @*/
+  static @NonNull OriginValidator exact(@NonNull String... allowed);
+
+  /*@ public behavior
+    @   requires patterns != null;
+    @   ensures \result != null;
+    @*/
+  static @NonNull OriginValidator wildcard(@NonNull String... patterns);
+
+  /*@ public behavior
+    @   requires allowedPatterns != null;
+    @   ensures \result != null;
+    @*/
+  static @NonNull OriginValidator fromCollection(
+      @NonNull Collection<String> allowedPatterns, boolean requireOriginHeader);
+}

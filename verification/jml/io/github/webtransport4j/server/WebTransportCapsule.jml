@@ -1,0 +1,25 @@
+package io.github.webtransport4j.server;
+
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.DefaultByteBufHolder;
+
+public class WebTransportCapsule extends DefaultByteBufHolder implements WebTransportFrame {
+
+  //@ spec_public
+  private final long sessionId;
+  //@ spec_public
+  private final long capsuleType;
+
+  /*@ also
+    @ public normal_behavior
+    @   ensures \result == sessionId;
+    @ pure
+    @*/
+  public long sessionId();
+
+  /*@ public normal_behavior
+    @   ensures \result == capsuleType;
+    @ pure
+    @*/
+  public long capsuleType();
+}

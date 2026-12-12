@@ -1,0 +1,466 @@
+package io.github.webtransport4j.server;
+
+import io.github.webtransport4j.api.BinarySource;
+import io.github.webtransport4j.api.OnCloseListener;
+import io.github.webtransport4j.api.StreamCodec;
+import io.github.webtransport4j.api.StreamPriority;
+import io.github.webtransport4j.api.WebTransportBuffer;
+import io.github.webtransport4j.internal.handles.Handles;
+import io.github.webtransport4j.internal.handles.RefHandle;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.ByteBufUtil;
+import io.netty.buffer.Unpooled;
+import io.netty.channel.Channel;
+import io.netty.channel.ChannelPipeline;
+import io.netty.handler.codec.quic.QuicChannel;
+import io.netty.handler.codec.quic.QuicStreamChannel;
+import io.netty.handler.codec.quic.QuicStreamPriority;
+import io.netty.handler.codec.quic.QuicStreamType;
+import io.netty.util.CharsetUtil;
+import io.netty.util.ReferenceCountUtil;
+import io.netty.util.concurrent.Future;
+import java.lang.invoke.MethodHandles;
+import java.nio.ByteBuffer;
+import java.nio.CharBuffer;
+import java.nio.channels.ClosedChannelException;
+import java.nio.charset.Charset;
+import java.util.Collections;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Queue;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.atomic.AtomicReferenceFieldUpdater;
+import java.util.function.Consumer;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public class DefaultNettyWebTransportStream implements NettyWebTransportStream {
+
+  //@ spec_public
+  private final Queue<CompletableFuture<Void>> writableWaiters;
+
+  //@ spec_public
+  private volatile @Nullable OnCloseListener closeHandler;
+
+  //@ spec_public
+  private volatile @Nullable Consumer<Throwable> errorHandler;
+
+  //@ spec_public
+  private final long sessionId;
+
+  //@ spec_public
+  private final long streamId;
+
+  //@ spec_public
+  private final @NonNull QuicStreamChannel streamChannel;
+
+  //@ spec_public
+  private final boolean bidirectional;
+
+  //@ spec_public
+  private final @Nullable NettyWebTransportSession sessionRef;
+
+  //@ public invariant this.writableWaiters != null;
+
+  /*@ public behavior
+    @   requires channel != null;
+    @   signals_only RuntimeException;
+    @*/
+  public DefaultNettyWebTransportStream(@NonNull QuicStreamChannel channel, long sessionId);
+
+  /*@ public behavior
+    @   requires channel != null;
+    @   signals_only RuntimeException;
+    @*/
+  public DefaultNettyWebTransportStream( @NonNull QuicStreamChannel channel, long sessionId, @Nullable NettyWebTransportSession session);
+
+  /*@ public behavior
+    @   requires channel != null;
+    @   requires resetTransport != null;
+    @   ensures this.sessionId == sessionId;
+    @   ensures this.sessionRef == session;
+    @   signals_only RuntimeException;
+    @*/
+  public DefaultNettyWebTransportStream( @NonNull QuicStreamChannel channel, long sessionId, @Nullable NettyWebTransportSession session, @NonNull StreamResetTransport resetTransport);
+
+  /*@ also
+    @ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.sessionId;
+    @   ensures \result >= 0L && \result <= io.github.webtransport4j.server.WebTransportProtocolSpec.MAX_QUIC_VAR_INT;
+    @   signals_only RuntimeException;
+    @*/
+  public long sessionId();
+
+  /*@ also
+    @ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.streamId;
+    @   ensures \result >= 0L && \result <= io.github.webtransport4j.server.WebTransportProtocolSpec.MAX_QUIC_VAR_INT;
+    @   signals_only RuntimeException;
+    @*/
+  public long streamId();
+
+  /*@ also
+    @ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.bidirectional;
+    @   signals_only RuntimeException;
+    @*/
+  public boolean isBidirectional();
+
+  /*@ also
+    @ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.streamChannel;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull QuicStreamChannel streamChannel();
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void setAutoRead(boolean autoRead);
+
+  /*@ also
+    @ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  public boolean isAutoRead();
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void read();
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void onData(@NonNull Consumer<WebTransportBuffer> consumer);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public <T> void onData(@NonNull StreamCodec<T> codec, @NonNull Consumer<T> consumer);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void onRawByteBuf(@NonNull Consumer<ByteBuf> consumer);
+
+  /*@ also
+    @ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  public @Nullable Consumer<ByteBuf> getRawByteBufConsumer();
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   ensures this.closeHandler == onCloseListener;
+    @   signals_only RuntimeException;
+    @*/
+  public void onClose(@NonNull OnCloseListener onCloseListener);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   ensures this.errorHandler == handler;
+    @   signals_only RuntimeException;
+    @*/
+  public void onError(@NonNull Consumer<Throwable> handler);
+
+  /*@ also
+    @ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  public @Nullable Consumer<WebTransportBuffer> getDataConsumer();
+
+  /*@ also
+    @ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.closeHandler;
+    @   signals_only RuntimeException;
+    @*/
+  public @Nullable OnCloseListener getCloseHandler();
+
+  /*@ also
+    @ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.errorHandler;
+    @   signals_only RuntimeException;
+    @*/
+  public @Nullable Consumer<Throwable> getErrorHandler();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void notifyWritabilityChanged(boolean writable);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void notifyClosed();
+
+  /*@ also
+    @ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  public boolean isWritable();
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull CompletableFuture<Void> waitForWritable();
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void onWritabilityChanged(@NonNull Consumer<Boolean> listener);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull CompletableFuture<Void> write(@NonNull ByteBuf buf);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull CompletableFuture<Void> write(@NonNull WebTransportBuffer data);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull CompletableFuture<Void> write(@NonNull BinarySource binarySource);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull CompletableFuture<Void> write(@NonNull BinarySource binarySource, int chunkSize);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull CompletableFuture<Void> write(byte @NonNull [] data);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull CompletableFuture<Void> write(byte @NonNull [] data, int offset, int length);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull CompletableFuture<Void> write(@NonNull ByteBuffer data);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull CompletableFuture<Void> writeText(@NonNull String text);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull CompletableFuture<Void> writeText( @NonNull String text, @NonNull Charset charset);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void writeDirect(@NonNull WebTransportBuffer data);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void writeDirect(@NonNull ByteBuf buf);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void close();
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void reset(long appErrorCode);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void reset(long appErrorCode, long reliableSize);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public boolean hasAttribute(@NonNull String key);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public @Nullable Object setAttribute(@NonNull String key, @Nullable Object value);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public <T> @Nullable T getAttribute(@NonNull String key, @NonNull Class<T> type);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public <T> @Nullable T getAttributeOrDefault( @NonNull String key, @NonNull Class<T> type, @NonNull T defaultValue);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public @Nullable Object removeAttribute(@NonNull String key);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void clearAttributes();
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public int attributeCount();
+
+  /*@ also
+    @ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  public boolean hasAttributes();
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull Set<String> attributeNames();
+
+  /*@ also
+    @ public behavior
+    @   assignable \nothing;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull Map<String, Object> getAttributes();
+
+  /*@ also
+    @ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  public boolean isActive();
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull CompletableFuture<Void> shutdown(int error);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull CompletableFuture<Void> setPriority(@NonNull StreamPriority priority);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull CompletableFuture<Void> setPriority(int urgency, boolean incremental);
+
+  /*@ also
+    @ public behavior
+    @   assignable \nothing;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull StreamPriority getPriority();
+
+}

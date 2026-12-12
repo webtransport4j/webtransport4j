@@ -1,0 +1,104 @@
+package io.github.webtransport4j.server;
+
+import io.github.webtransport4j.api.WebTransportHandler;
+import io.github.webtransport4j.api.WebTransportMetricsListener;
+import io.github.webtransport4j.api.WebTransportSession;
+import io.github.webtransport4j.api.WebTransportStream;
+import io.github.webtransport4j.api.WebTransportStreamResetException;
+import io.netty.buffer.ByteBuf;
+import io.netty.channel.Channel;
+import io.netty.channel.ChannelFuture;
+import io.netty.channel.ChannelHandler;
+import io.netty.channel.ChannelHandlerContext;
+import io.netty.channel.ChannelInboundHandlerAdapter;
+import io.netty.handler.codec.DecoderException;
+import io.netty.handler.codec.quic.QuicException;
+import io.netty.handler.codec.quic.QuicStreamChannel;
+import io.netty.handler.codec.quic.QuicStreamResetException;
+import io.netty.handler.codec.quic.QuicStreamType;
+import io.netty.util.Attribute;
+import java.util.OptionalLong;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
+import javax.net.ssl.SSLException;
+import org.jspecify.annotations.NonNull;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public class DefaultMessageDispatcher extends ChannelInboundHandlerAdapter implements MessageDispatcher {
+
+  //@ public static invariant INSTANCE != null;
+  //@ public static invariant SLOW_HANDLER_WARN_MS_KEY != null;
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only Exception;
+    @*/
+  public void channelRead(@NonNull ChannelHandlerContext ctx, @NonNull Object msg) throws Exception;
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void exceptionCaught(@NonNull ChannelHandlerContext ctx, @NonNull Throwable cause);
+
+  /*@ protected behavior
+    @   requires streamChannel != null;
+    @   requires content != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  protected void tryDispatchStreamToHandler( @NonNull QuicStreamChannel streamChannel, long sessionId, @NonNull ByteBuf content);
+
+  /*@ protected behavior
+    @   requires channel != null;
+    @   requires content != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  protected void tryDispatchDatagramToHandler( @NonNull Channel channel, long sessionId, @NonNull ByteBuf content);
+
+  /*@ protected behavior
+    @   requires channel != null;
+    @   requires frame != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  protected void tryDispatchToHandler( @NonNull Channel channel, long sessionId, @NonNull WebTransportFrame frame);
+
+  /*@ protected behavior
+    @   requires stream != null;
+    @   requires content != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  protected void dispatchStreamData( @NonNull WebTransportStream stream, @NonNull ByteBuf content);
+
+  /*@ protected behavior
+    @   requires rawConsumer != null;
+    @   requires content != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  protected void dispatchRawStreamData( @NonNull Consumer<ByteBuf> rawConsumer, @NonNull ByteBuf content);
+
+  /*@ protected behavior
+    @   requires rawDatagramConsumer != null;
+    @   requires content != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  protected void dispatchRawDatagramData( @NonNull Consumer<ByteBuf> rawDatagramConsumer, @NonNull ByteBuf content);
+
+  /*@ protected behavior
+    @   requires handler != null;
+    @   requires session != null;
+    @   requires content != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  protected void dispatchDatagramData( @NonNull WebTransportHandler handler, @NonNull WebTransportSession session, @NonNull ByteBuf content);
+
+}

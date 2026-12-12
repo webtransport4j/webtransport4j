@@ -1,0 +1,50 @@
+package io.github.webtransport4j.quarkus;
+
+import io.github.webtransport4j.api.ReactiveWebTransportHandler;
+import io.github.webtransport4j.api.WebTransportEndpoint;
+import io.github.webtransport4j.api.WebTransportHandler;
+import io.github.webtransport4j.server.WebTransportServer;
+import io.github.webtransport4j.server.WebTransportServerBuilder;
+import java.util.Collection;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public class QuarkusWebTransportManager {
+
+  //@ spec_public
+  private final WebTransportServer server;
+
+  /*@ public behavior
+    @   requires server != null;
+    @   ensures this.server == server;
+    @   signals_only RuntimeException;
+    @*/
+  public QuarkusWebTransportManager(WebTransportServer server);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public static QuarkusWebTransportManager create( WebTransportServerBuilder builder, Collection<Object> cdiBeans);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void onStartup();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void onShutdown();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.server;
+    @   signals_only RuntimeException;
+    @*/
+  public WebTransportServer getServer();
+
+}

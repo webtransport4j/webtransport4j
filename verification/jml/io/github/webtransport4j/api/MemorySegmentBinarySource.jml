@@ -1,0 +1,50 @@
+package io.github.webtransport4j.api;
+
+import java.lang.foreign.MemorySegment;
+import java.nio.ByteBuffer;
+import org.jspecify.annotations.NonNull;
+
+final class MemorySegmentBinarySource implements BinarySource {
+
+  //@ spec_public
+  private final MemorySegment segment;
+  //@ spec_public
+  private final long size;
+  //@ spec_public
+  private long offset;
+
+  //@ public invariant segment != null;
+  //@ public invariant size >= 0L;
+  //@ public invariant offset >= 0L && offset <= size;
+
+  /*@ behavior
+    @   requires segment != null;
+    @   ensures this.segment == segment;
+    @   ensures this.offset == 0L;
+    @   ensures this.size >= 0L;
+    @*/
+  MemorySegmentBinarySource(@NonNull MemorySegment segment);
+
+  /*@ also
+    @ public behavior
+    @   requires dst != null;
+    @   assignable this.offset;
+    @   ensures \result >= -1;
+    @   ensures (\old(this.offset) >= this.size) ==> (\result == -1 && this.offset == \old(this.offset));
+    @*/
+  public int read(@NonNull ByteBuffer dst);
+
+  /*@ also
+    @ public normal_behavior
+    @   ensures \result == this.size;
+    @   ensures \result >= 0L;
+    @ pure
+    @*/
+  public long size();
+
+  /*@ also
+    @ public normal_behavior
+    @   assignable \nothing;
+    @*/
+  public void close();
+}

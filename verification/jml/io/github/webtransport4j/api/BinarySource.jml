@@ -1,0 +1,36 @@
+package io.github.webtransport4j.api;
+
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import org.jspecify.annotations.NonNull;
+
+public interface BinarySource extends AutoCloseable {
+
+  /*@ public behavior
+    @   requires dst != null;
+    @   assignable \everything;
+    @   ensures \result >= -1;
+    @   signals_only IOException, RuntimeException;
+    @*/
+  int read(@NonNull ByteBuffer dst) throws IOException;
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result >= -1L;
+    @   signals_only IOException, RuntimeException;
+    @*/
+  default long size() throws IOException;
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only IOException, RuntimeException;
+    @*/
+  default boolean hasKnownSize() throws IOException;
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only IOException, RuntimeException;
+    @*/
+  default void close() throws IOException;
+}

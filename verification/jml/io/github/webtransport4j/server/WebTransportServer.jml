@@ -1,0 +1,612 @@
+package io.github.webtransport4j.server;
+
+import io.github.webtransport4j.api.AsyncWebTransportMetricsListener;
+import io.github.webtransport4j.api.NoOpWebTransportMetricsListener;
+import io.github.webtransport4j.api.ReactiveWebTransportHandler;
+import io.github.webtransport4j.api.ReactiveWebTransportHandlerAdapter;
+import io.github.webtransport4j.api.SessionFlowControlPolicy;
+import io.github.webtransport4j.api.WebTransportHandler;
+import io.github.webtransport4j.api.WebTransportMetricsListener;
+import io.github.webtransport4j.api.WebTransportSession;
+import io.github.webtransport4j.cluster.ClusterBroadcastBridge;
+import io.github.webtransport4j.cluster.StatelessTokenSecretProvider;
+import io.github.webtransport4j.internal.EventLoopSafety;
+import io.github.webtransport4j.resilience.OverloadProtectionPolicy;
+import io.github.webtransport4j.resilience.UdpSocketTuner;
+import io.github.webtransport4j.security.ClientAuthMode;
+import io.github.webtransport4j.security.OriginValidator;
+import io.github.webtransport4j.server.ratelimit.RateLimitBackend;
+import io.netty.bootstrap.Bootstrap;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.ByteBufAllocator;
+import io.netty.buffer.ByteBufUtil;
+import io.netty.buffer.PooledByteBufAllocator;
+import io.netty.buffer.UnpooledByteBufAllocator;
+import io.netty.channel.Channel;
+import io.netty.channel.ChannelFuture;
+import io.netty.channel.ChannelHandler;
+import io.netty.channel.ChannelOption;
+import io.netty.channel.EventLoopGroup;
+import io.netty.channel.FixedRecvByteBufAllocator;
+import io.netty.channel.IoHandlerFactory;
+import io.netty.channel.MultiThreadIoEventLoopGroup;
+import io.netty.channel.nio.NioIoHandler;
+import io.netty.channel.socket.DatagramPacket;
+import io.netty.channel.socket.nio.NioChannelOption;
+import io.netty.channel.socket.nio.NioDatagramChannel;
+import io.netty.channel.unix.SegmentedDatagramPacket;
+import io.netty.channel.unix.UnixChannelOption;
+import io.netty.handler.codec.http3.Http3;
+import io.netty.handler.codec.http3.Http3Settings;
+import io.netty.handler.codec.quic.EpollQuicUtils;
+import io.netty.handler.codec.quic.InsecureQuicTokenHandler;
+import io.netty.handler.codec.quic.QuicChannel;
+import io.netty.handler.codec.quic.QuicChannelOption;
+import io.netty.handler.codec.quic.QuicCodecDispatcher;
+import io.netty.handler.codec.quic.QuicCongestionControlAlgorithm;
+import io.netty.handler.codec.quic.QuicConnectionIdGenerator;
+import io.netty.handler.codec.quic.QuicServerCodecBuilder;
+import io.netty.handler.codec.quic.QuicSslContext;
+import io.netty.handler.codec.quic.QuicSslContextBuilder;
+import io.netty.handler.codec.quic.QuicSslEngine;
+import io.netty.handler.codec.quic.QuicStreamChannel;
+import io.netty.handler.codec.quic.QuicTokenHandler;
+import io.netty.handler.codec.quic.SegmentedDatagramPacketAllocator;
+import io.netty.handler.codec.quic.SslSessionTicketKey;
+import io.netty.handler.traffic.GlobalTrafficShapingHandler;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
+import java.io.File;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.net.InetSocketAddress;
+import java.net.SocketOption;
+import java.net.StandardSocketOptions;
+import java.nio.ByteBuffer;
+import java.security.cert.X509Certificate;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
+import javax.net.ssl.TrustManager;
+import javax.net.ssl.TrustManagerFactory;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public class WebTransportServer implements AutoCloseable {
+
+  //@ spec_public
+  private final Map<String, WebTransportHandler> handlers;
+
+  //@ spec_public
+  private final Map<Long, WebTransportSession> activeSessionsById;
+
+  //@ spec_public
+  private final AtomicInteger globalActiveSessions;
+
+  //@ spec_public
+  private final AtomicInteger globalSessionSlots;
+
+  //@ spec_public
+  private final Object lifecycleLock;
+
+  //@ spec_public
+  private final java.util.concurrent.Semaphore sessionClosures;
+
+  //@ spec_public
+  private final AtomicLong startEpoch;
+
+  //@ spec_public
+  private final List<Channel> channels;
+
+  //@ spec_public
+  private volatile WebTransportMetricsListener metricsListener;
+
+  //@ spec_public
+  private final Integer configuredCapsuleMaxLength;
+
+  //@ spec_public
+  private OriginValidator originValidator;
+
+  //@ spec_public
+  private ClusterBroadcastBridge clusterBroadcastBridge;
+
+  //@ spec_public
+  private StatelessTokenSecretProvider statelessTokenSecretProvider;
+
+  //@ spec_public
+  private final IpRateLimitingHandler ipRateLimitingHandler;
+
+  //@ spec_public
+  private volatile GlobalTrafficShapingHandler trafficShaper;
+
+  //@ spec_public
+  private final ByteBufAllocator byteBufAllocator;
+
+  //@ spec_public
+  private volatile QuicSslContext activeSslContext;
+
+  //@ spec_public
+  private volatile Supplier<MessageDispatcher> messageDispatcherSupplier;
+
+  //@ spec_public
+  private OverloadProtectionPolicy overloadProtectionPolicy;
+
+  //@ spec_public
+  private ClientAuthMode clientAuthMode;
+
+  //@ public invariant this.handlers != null;
+  //@ public invariant this.activeSessionsById != null;
+  //@ public invariant this.globalActiveSessions != null;
+  //@ public invariant this.globalSessionSlots != null;
+  //@ public invariant this.lifecycleLock != null;
+  //@ public invariant this.sessionClosures != null;
+  //@ public invariant this.startEpoch != null;
+  //@ public invariant this.channels != null;
+
+  /*@ behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void registerConnection(QuicChannel connection);
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.activeSslContext;
+    @   signals_only RuntimeException;
+    @*/
+  public @Nullable QuicSslContext getActiveSslContext();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public boolean checkAndReloadTlsCertificates();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.byteBufAllocator;
+    @   signals_only RuntimeException;
+    @*/
+  public @Nullable ByteBufAllocator getByteBufAllocator();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public static @NonNull WebTransportServerBuilder builder();
+
+  /*@ public behavior
+    @   signals_only RuntimeException;
+    @*/
+  public WebTransportServer(WebTransportHandler defaultHandler);
+
+  /*@ public behavior
+    @   signals_only RuntimeException;
+    @*/
+  public WebTransportServer();
+
+  /*@ public behavior
+    @   requires builder != null;
+    @   signals_only RuntimeException;
+    @*/
+  public WebTransportServer(@NonNull WebTransportServerBuilder builder);
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.ipRateLimitingHandler;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull IpRateLimitingHandler getIpRateLimitingHandler();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.configuredCapsuleMaxLength;
+    @   signals_only RuntimeException;
+    @*/
+  public @Nullable Integer getCapsuleMaxLength();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  public Map<String, WebTransportHandler> getHandlers();
+
+  /*@ public behavior
+    @   requires path != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void registerHandler(@NonNull String path, @Nullable WebTransportHandler handler);
+
+  /*@ public behavior
+    @   requires path != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void registerReactiveHandler( @NonNull String path, @Nullable ReactiveWebTransportHandler reactiveHandler);
+
+  /*@ public behavior
+    @   requires listener != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void setMetricsListener(@NonNull WebTransportMetricsListener listener);
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull SessionFlowControlPolicy getFlowControlPolicy();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.metricsListener;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportMetricsListener getMetricsListener();
+
+  /*@ public behavior
+    @   requires dispatcher != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void setMessageDispatcher(@NonNull MessageDispatcher dispatcher);
+
+  /*@ public behavior
+    @   requires supplier != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void setMessageDispatcherSupplier(@NonNull Supplier<MessageDispatcher> supplier);
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.messageDispatcherSupplier;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull Supplier<MessageDispatcher> getMessageDispatcherSupplier();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.trafficShaper;
+    @   signals_only RuntimeException;
+    @*/
+  public @Nullable GlobalTrafficShapingHandler getTrafficShaper();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void setTrafficShaper(@Nullable GlobalTrafficShapingHandler trafficShaper);
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.clusterBroadcastBridge;
+    @   signals_only RuntimeException;
+    @*/
+  public @Nullable ClusterBroadcastBridge getClusterBroadcastBridge();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures this.clusterBroadcastBridge == bridge;
+    @   signals_only RuntimeException;
+    @*/
+  public void setClusterBroadcastBridge(@Nullable ClusterBroadcastBridge bridge);
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.statelessTokenSecretProvider;
+    @   signals_only RuntimeException;
+    @*/
+  public @Nullable StatelessTokenSecretProvider getStatelessTokenSecretProvider();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures this.statelessTokenSecretProvider == provider;
+    @   signals_only RuntimeException;
+    @*/
+  public void setStatelessTokenSecretProvider(@Nullable StatelessTokenSecretProvider provider);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures this.overloadProtectionPolicy == policy;
+    @   signals_only RuntimeException;
+    @*/
+  public void setOverloadProtectionPolicy(@Nullable OverloadProtectionPolicy policy);
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.overloadProtectionPolicy;
+    @   signals_only RuntimeException;
+    @*/
+  public @Nullable OverloadProtectionPolicy getOverloadProtectionPolicy();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  public boolean isAutoTuneUdpSocket();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void setAutoTuneUdpSocket(boolean autoTune);
+
+  /*@ public behavior
+    @   requires path != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportHandler getHandler(@NonNull String path);
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result >= 0;
+    @   signals_only RuntimeException;
+    @*/
+  public int getPort();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  public String getHost();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  public int getSocketCount();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull List<Channel> getChannels();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result >= 0;
+    @   signals_only RuntimeException;
+    @*/
+  public int getActiveSessionCount();
+
+  /*@ public behavior
+    @   requires session != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void registerSession(@NonNull WebTransportSession session);
+
+  /*@ public behavior
+    @   requires session != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void unregisterSession(@NonNull WebTransportSession session);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void unregisterSession(long sessionId);
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull Collection<WebTransportSession> getActiveSessions();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public @Nullable WebTransportSession getSession(long sessionId);
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  public boolean isStarted();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  public boolean isAcceptingSessions();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  public boolean isRunning();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  public boolean isDraining();
+
+  /*@ public behavior
+    @   requires unit != null;
+    @   requires timeout >= 0;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void drain(long timeout, @NonNull TimeUnit unit);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void drain();
+
+  /*@ public behavior
+    @   requires certFile != null;
+    @   requires keyFile != null;
+    @   assignable \everything;
+    @   signals_only Exception;
+    @*/
+  public void reloadTlsCertificate(@NonNull File certFile, @NonNull File keyFile) throws Exception;
+
+  /*@ public behavior
+    @   requires newContext != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void reloadTlsCertificate(@NonNull QuicSslContext newContext);
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.clientAuthMode;
+    @   signals_only RuntimeException;
+    @*/
+  public @Nullable ClientAuthMode getClientAuthMode();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.originValidator;
+    @   signals_only RuntimeException;
+    @*/
+  public @Nullable OriginValidator getOriginValidator();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  public boolean isStrictOriginValidation();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only Exception;
+    @*/
+  public void start() throws Exception;
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only Exception;
+    @*/
+  public void startAndAwait() throws Exception;
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only InterruptedException, RuntimeException;
+    @*/
+  public void awaitShutdown() throws InterruptedException;
+
+  /*@ behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  @NonNull List<String> resolveAllowedOrigins();
+
+  /*@ behavior
+    @   requires keyFile != null;
+    @   requires certFile != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  @NonNull QuicSslContextBuilder newQuicSslContextBuilder( @NonNull File keyFile, @NonNull File certFile);
+
+  /*@ behavior
+    @   requires sslBuilder != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void configureSslContextBuilder(@NonNull QuicSslContextBuilder sslBuilder);
+
+  /*@ behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void applyClientAuthAndTrust(QuicSslContextBuilder sslBuilder);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull Http3Settings buildHttp3Settings();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void stop();
+
+  /*@ public behavior
+    @   requires unit != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void stop(long timeout, @NonNull TimeUnit unit);
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public static @NonNull QuicTokenHandler getTokenHandler();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public static void validateConfig( long quicMaxBidi, long wtMaxBidi, long quicMaxUni, long wtMaxUni, long quicMaxData, long wtMaxData);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public static void validateGsoSize(int gsoSize);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public static void validateGsoSize(int gsoSize, String propertyName);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void close();
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public String toString();
+
+}

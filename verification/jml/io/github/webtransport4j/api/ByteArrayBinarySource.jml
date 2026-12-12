@@ -1,0 +1,65 @@
+package io.github.webtransport4j.api;
+
+import java.nio.ByteBuffer;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
+
+final class ByteArrayBinarySource implements ZeroCopyBinarySource {
+
+  //@ spec_public
+  private final byte[] data;
+  //@ spec_public
+  private final int end;
+  //@ spec_public
+  private final int size;
+  //@ spec_public
+  private int position;
+
+  //@ public invariant data != null;
+  //@ public invariant size >= 0;
+  //@ public invariant 0 <= position && position <= end && end <= data.length;
+
+  /*@ normal_behavior
+    @   requires data != null;
+    @   ensures this.data == data;
+    @   ensures this.position == 0;
+    @   ensures this.end == data.length;
+    @   ensures this.size == data.length;
+    @*/
+  ByteArrayBinarySource(byte @NonNull [] data);
+
+  /*@ normal_behavior
+    @   requires data != null;
+    @   requires offset >= 0 && length >= 0 && (long) offset + (long) length <= data.length;
+    @   ensures this.data == data;
+    @   ensures this.position == offset;
+    @   ensures this.end == offset + length;
+    @   ensures this.size == length;
+    @ also
+    @ exceptional_behavior
+    @   requires data != null;
+    @   requires offset < 0 || length < 0 || (long) offset + (long) length > data.length;
+    @   signals_only IndexOutOfBoundsException;
+    @*/
+  ByteArrayBinarySource(byte @NonNull [] data, int offset, int length);
+
+  /*@ also
+    @ public behavior
+    @   ensures \result >= -1;
+    @*/
+  public int read(@NonNull ByteBuffer dst);
+
+  /*@ also
+    @ public behavior
+    @   requires maxBytes >= 0;
+    @*/
+  public @Nullable ByteBuffer readZeroCopyChunk(int maxBytes);
+
+  /*@ also
+    @ public normal_behavior
+    @   ensures \result == size;
+    @   ensures \result >= 0L;
+    @ pure
+    @*/
+  public long size();
+}

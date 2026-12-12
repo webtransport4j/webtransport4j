@@ -1,0 +1,88 @@
+package io.github.webtransport4j.internal.handles;
+
+public abstract class LongHandle<T> {
+
+  /*@ public behavior
+    @   requires obj != null;
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  public abstract long get(T obj);
+
+  /*@ public behavior
+    @   requires obj != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public abstract void set(T obj, long val);
+
+  /*@ public behavior
+    @   requires obj != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public abstract boolean compareAndSet(T obj, long expect, long update);
+
+  /*@ public behavior
+    @   requires obj != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public abstract long incrementAndGet(T obj);
+
+  /*@ public behavior
+    @   requires obj != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public abstract long decrementAndGet(T obj);
+
+  /*@ public behavior
+    @   requires obj != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public abstract long addAndGet(T obj, long delta);
+
+  /*@ public behavior
+    @   requires obj != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public abstract long getAndIncrement(T obj);
+
+  /*@ public behavior
+    @   requires obj != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public abstract long getAndDecrement(T obj);
+
+  /*@ public behavior
+    @   requires obj != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public abstract long getAndAdd(T obj, long delta);
+
+  /*@ public behavior
+    @   requires obj != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public abstract long getAndSet(T obj, long val);
+
+  /*@ public behavior
+    @   requires obj != null && updateFunction != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public long updateAndGet(T obj, java.util.function.LongUnaryOperator updateFunction);
+
+  /*@ public behavior
+    @   requires obj != null && updateFunction != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public long getAndUpdate(T obj, java.util.function.LongUnaryOperator updateFunction);
+}

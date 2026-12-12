@@ -1,0 +1,26 @@
+package io.github.webtransport4j.server;
+
+import io.netty.channel.ChannelHandlerContext;
+import io.netty.channel.SimpleChannelInboundHandler;
+import io.netty.handler.codec.http3.Http3ControlStreamFrame;
+import io.netty.handler.codec.http3.Http3GoAwayFrame;
+import io.netty.handler.codec.http3.Http3Settings;
+import io.netty.handler.codec.http3.Http3SettingsFrame;
+import io.netty.handler.codec.http3.Http3UnknownFrame;
+import io.netty.handler.codec.quic.QuicChannel;
+import io.netty.handler.codec.quic.QuicStreamChannel;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import org.jspecify.annotations.NonNull;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public class Http3InboundControlStreamHandler extends SimpleChannelInboundHandler<Http3ControlStreamFrame> {
+
+  /*@ also
+    @ protected behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  protected void channelRead0( @NonNull ChannelHandlerContext ctx, @NonNull Http3ControlStreamFrame frame);
+
+}

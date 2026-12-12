@@ -1,0 +1,27 @@
+package io.github.webtransport4j.server;
+
+public class IpBloomFilter {
+
+  //@ spec_public
+  private final int size;
+  //@ spec_public
+  private final int numHashes;
+  //@ spec_public
+  private boolean enabled;
+
+  //@ public invariant size >= 1;
+  //@ public invariant numHashes >= 1 && numHashes <= 255;
+
+  /*@ public normal_behavior
+    @   ensures !enabled;
+    @   ensures size >= 1;
+    @   ensures numHashes >= 1 && numHashes <= 255;
+    @*/
+  public IpBloomFilter(int expectedElements, double falsePositiveRate);
+
+  /*@ public normal_behavior
+    @   ensures \result == enabled;
+    @ pure
+    @*/
+  public boolean isEnabled();
+}

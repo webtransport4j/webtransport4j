@@ -1,0 +1,17 @@
+package io.github.webtransport4j.example;
+
+import io.github.webtransport4j.api.LoggingWebTransportMetricsListener;
+import io.github.webtransport4j.server.WebTransportServer;
+import java.util.concurrent.TimeUnit;
+import org.jspecify.annotations.NonNull;
+
+public class ServerSample {
+
+  /*@ public behavior
+    @   requires args != null;
+    @   assignable \everything;
+    @   signals_only Exception;
+    @*/
+  public static void main(@NonNull String[] args) throws Exception;
+
+}

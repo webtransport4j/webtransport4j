@@ -1,0 +1,25 @@
+package io.github.webtransport4j.server;
+
+import java.net.InetSocketAddress;
+
+public interface IpFilterEngine<V> {
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void addRule(String cidrOrIp, V value);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  V match(InetSocketAddress address);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  V match(String ip);
+
+}

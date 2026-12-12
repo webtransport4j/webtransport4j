@@ -1,0 +1,58 @@
+package io.github.webtransport4j.server;
+
+import io.netty.buffer.ByteBuf;
+import org.jspecify.annotations.NonNull;
+
+public class WebTransportUtils {
+
+  public static final long WT_ERROR_FIRST;
+  public static final long WT_ERROR_LAST;
+
+  /*@ public normal_behavior
+    @   requires value >= 0L && value <= WebTransportProtocolSpec.MAX_QUIC_VAR_INT;
+    @   ensures \result == 1 || \result == 2 || \result == 4 || \result == 8;
+    @   ensures (value < 64L) ==> (\result == 1);
+    @   ensures (value >= 64L && value < 16384L) ==> (\result == 2);
+    @   ensures (value >= 16384L && value < 1073741824L) ==> (\result == 4);
+    @   ensures (value >= 1073741824L) ==> (\result == 8);
+    @ pure
+    @*/
+  public static int varIntLength(long value);
+
+  /*@ public normal_behavior
+    @   requires n >= 0L && n <= 0xffffffffL;
+    @   ensures \result == WebTransportProtocolSpec.WT_APPLICATION_ERROR_FIRST + n + (n / 30L);
+    @   ensures \result >= WebTransportProtocolSpec.WT_APPLICATION_ERROR_FIRST;
+    @   ensures \result <= WebTransportProtocolSpec.WT_APPLICATION_ERROR_LAST;
+    @   ensures (\result - 0x21L) % 31L != 0L;
+    @ also
+    @ public exceptional_behavior
+    @   requires n < 0L || n > 0xffffffffL;
+    @   signals_only IllegalArgumentException;
+    @ pure
+    @*/
+  public static long webTransportCodeToHttpCode(long n);
+
+  /*@ public normal_behavior
+    @   requires h >= WebTransportProtocolSpec.WT_APPLICATION_ERROR_FIRST
+    @         && h <= WebTransportProtocolSpec.WT_APPLICATION_ERROR_LAST
+    @         && (h - 0x21L) % 31L != 0L;
+    @   ensures \result >= 0L && \result <= 0xffffffffL;
+    @ also
+    @ public exceptional_behavior
+    @   requires h < WebTransportProtocolSpec.WT_APPLICATION_ERROR_FIRST
+    @         || h > WebTransportProtocolSpec.WT_APPLICATION_ERROR_LAST
+    @         || (h - 0x21L) % 31L == 0L;
+    @   signals_only IllegalArgumentException;
+    @ pure
+    @*/
+  public static long httpCodeToWebTransportCode(long h);
+
+  /*@ public normal_behavior
+    @   ensures \result <==> (h >= WebTransportProtocolSpec.WT_APPLICATION_ERROR_FIRST
+    @                    && h <= WebTransportProtocolSpec.WT_APPLICATION_ERROR_LAST
+    @                    && (h - 0x21L) % 31L != 0L);
+    @ pure
+    @*/
+  public static boolean isWebTransportApplicationError(long h);
+}

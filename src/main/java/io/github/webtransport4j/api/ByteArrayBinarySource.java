@@ -22,7 +22,7 @@ final class ByteArrayBinarySource implements ZeroCopyBinarySource {
   }
 
   ByteArrayBinarySource(byte @NonNull [] data, int offset, int length) {
-    if (offset < 0 || length < 0 || offset + length > data.length) {
+    if (offset < 0 || length < 0 || offset > data.length - length) {
       throw new IndexOutOfBoundsException();
     }
 

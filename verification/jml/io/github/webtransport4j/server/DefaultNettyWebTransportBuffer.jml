@@ -1,0 +1,170 @@
+package io.github.webtransport4j.server;
+
+import io.github.webtransport4j.api.WebTransportBuffer;
+import io.github.webtransport4j.internal.handles.Handles;
+import io.github.webtransport4j.internal.handles.IntHandle;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+import java.lang.invoke.MethodHandles;
+import java.nio.ByteBuffer;
+import java.util.Objects;
+import java.util.concurrent.atomic.AtomicIntegerFieldUpdater;
+import org.jspecify.annotations.NonNull;
+
+public class DefaultNettyWebTransportBuffer implements WebTransportBuffer {
+
+  //@ spec_public
+  private volatile int refCnt;
+
+  /*@ public behavior
+    @   requires data != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public static @NonNull DefaultNettyWebTransportBuffer wrap(byte @NonNull [] data);
+
+  /*@ public behavior
+    @   requires buf != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public static @NonNull DefaultNettyWebTransportBuffer wrap(@NonNull ByteBuf buf);
+
+  /*@ public behavior
+    @   requires buffer != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public static @NonNull DefaultNettyWebTransportBuffer wrap(@NonNull ByteBuffer buffer);
+
+  /*@ public behavior
+    @   requires delegate != null;
+    @   signals_only RuntimeException;
+    @*/
+  public DefaultNettyWebTransportBuffer(@NonNull ByteBuf delegate);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull ByteBuf retainedReadableBuffer();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull ByteBuf delegate();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.refCnt;
+    @   signals_only RuntimeException;
+    @*/
+  public int refCnt();
+
+  /*@ also
+    @ public behavior
+    @   assignable \nothing;
+    @   ensures \result >= 0;
+    @   signals_only RuntimeException;
+    @*/
+  public int readableBytes();
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public ByteBuffer nioBuffer();
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public ByteBuffer skipBytes(int length);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public byte getByte(int index);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public byte readByte();
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public int getInt(int index);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public long getLong(int index);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public boolean equalsBytes(byte @NonNull [] expected);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public boolean startsWith(byte @NonNull [] prefix);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public byte[] readBytes();
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public WebTransportBuffer retain();
+
+  /*@ public behavior
+    @   requires increment > 0;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public WebTransportBuffer retain(int increment);
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void release();
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void close();
+
+}

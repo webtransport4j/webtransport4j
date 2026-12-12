@@ -1,0 +1,37 @@
+package io.github.webtransport4j.api;
+
+import java.util.function.Consumer;
+import org.jspecify.annotations.NonNull;
+
+public interface StreamCodec<T> {
+
+  /*@ public behavior
+    @   requires message != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  @NonNull WebTransportBuffer encode(@NonNull T message);
+
+  /*@ public behavior
+    @   requires incoming != null;
+    @   requires consumer != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void decode(@NonNull WebTransportBuffer incoming, @NonNull Consumer<T> consumer);
+
+  /*@ public behavior
+    @   requires message != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  default void release(@NonNull T message);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  default void close();
+
+}

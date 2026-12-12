@@ -1,0 +1,53 @@
+package io.github.webtransport4j.api;
+
+import org.jspecify.annotations.NonNull;
+
+public final class StreamPriority implements Comparable<StreamPriority> {
+
+  //@ spec_public
+  private final int urgency;
+  //@ spec_public
+  private final boolean incremental;
+
+  //@ public invariant urgency >= MIN_URGENCY && urgency <= MAX_URGENCY;
+  //@ public static invariant DEFAULT != null && DEFAULT.urgency == DEFAULT_URGENCY && DEFAULT.incremental == DEFAULT_INCREMENTAL;
+  //@ public static invariant HIGHEST != null && HIGHEST.urgency == MIN_URGENCY && !HIGHEST.incremental;
+  //@ public static invariant LOWEST != null && LOWEST.urgency == MAX_URGENCY && !LOWEST.incremental;
+
+  /*@ public normal_behavior
+    @   requires urgency >= MIN_URGENCY && urgency <= MAX_URGENCY;
+    @   ensures this.urgency == urgency;
+    @   ensures this.incremental == incremental;
+    @ also
+    @ public exceptional_behavior
+    @   requires urgency < MIN_URGENCY || urgency > MAX_URGENCY;
+    @   signals_only IllegalArgumentException;
+    @ pure
+    @*/
+  public StreamPriority(int urgency, boolean incremental);
+
+  /*@ public normal_behavior
+    @   requires urgency >= MIN_URGENCY && urgency <= MAX_URGENCY;
+    @   ensures \result != null;
+    @   ensures \result.urgency() == urgency;
+    @   ensures \result.isIncremental() == incremental;
+    @ also
+    @ public exceptional_behavior
+    @   requires urgency < MIN_URGENCY || urgency > MAX_URGENCY;
+    @   signals_only IllegalArgumentException;
+    @ pure
+    @*/
+  public static @NonNull StreamPriority of(int urgency, boolean incremental);
+
+  /*@ public normal_behavior
+    @   ensures \result == urgency;
+    @ pure
+    @*/
+  public int urgency();
+
+  /*@ public normal_behavior
+    @   ensures \result == incremental;
+    @ pure
+    @*/
+  public boolean isIncremental();
+}

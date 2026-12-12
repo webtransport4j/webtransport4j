@@ -1,0 +1,32 @@
+package io.github.webtransport4j.internal.handles;
+
+public abstract class RefHandle<T, V> {
+
+  /*@ public behavior
+    @   requires obj != null;
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  public abstract V get(T obj);
+
+  /*@ public behavior
+    @   requires obj != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public abstract void set(T obj, V val);
+
+  /*@ public behavior
+    @   requires obj != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public abstract boolean compareAndSet(T obj, V expect, V update);
+
+  /*@ public behavior
+    @   requires obj != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public abstract V getAndSet(T obj, V val);
+}

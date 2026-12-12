@@ -1,0 +1,26 @@
+package io.github.webtransport4j.server;
+
+import io.netty.channel.ChannelInitializer;
+import io.netty.handler.codec.quic.QuicStreamChannel;
+import java.util.function.Supplier;
+import org.jspecify.annotations.NonNull;
+
+public final class WebTransportUniStreamInitializer extends ChannelInitializer<QuicStreamChannel> {
+
+  //@ spec_public
+  private final long streamType;
+
+  /*@ public behavior
+    @   ensures this.streamType == streamType;
+    @   signals_only RuntimeException;
+    @*/
+  public WebTransportUniStreamInitializer(long streamType);
+
+  /*@ also
+    @ protected behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  protected void initChannel(@NonNull QuicStreamChannel ch);
+
+}

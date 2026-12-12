@@ -1,0 +1,46 @@
+package io.github.webtransport4j.observability.otlp;
+
+import io.github.webtransport4j.metrics.WebTransportMicrometerMetricsListener;
+import io.micrometer.core.instrument.Clock;
+import io.micrometer.registry.otlp.OtlpMeterRegistry;
+import java.util.Objects;
+import org.jspecify.annotations.NonNull;
+
+public class WebTransportOtlpMetricsListener extends WebTransportMicrometerMetricsListener implements AutoCloseable {
+
+  //@ spec_public
+  private final OtlpMeterRegistry otlpRegistry;
+
+  /*@ public behavior
+    @   signals_only RuntimeException;
+    @*/
+  public WebTransportOtlpMetricsListener();
+
+  /*@ public behavior
+    @   requires config != null;
+    @   signals_only RuntimeException;
+    @*/
+  public WebTransportOtlpMetricsListener(@NonNull WebTransportOtlpConfig config);
+
+  /*@ public behavior
+    @   requires registry != null;
+    @   signals_only RuntimeException;
+    @*/
+  public WebTransportOtlpMetricsListener(@NonNull OtlpMeterRegistry registry);
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   ensures \result == this.otlpRegistry;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull OtlpMeterRegistry getRegistry();
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void close();
+
+}

@@ -1,0 +1,71 @@
+package io.github.webtransport4j.server;
+
+import io.github.webtransport4j.api.OnCloseListener;
+import io.github.webtransport4j.api.WebTransportBuffer;
+import io.github.webtransport4j.api.WebTransportStream;
+import io.netty.buffer.ByteBuf;
+import io.netty.handler.codec.quic.QuicStreamChannel;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
+
+public interface NettyWebTransportStream extends WebTransportStream {
+
+  /*@ also
+    @ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  @Nullable Consumer<WebTransportBuffer> getDataConsumer();
+
+  /*@ also
+    @ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  @Nullable OnCloseListener getCloseHandler();
+
+  /*@ also
+    @ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  @Nullable Consumer<Throwable> getErrorHandler();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  @NonNull QuicStreamChannel streamChannel();
+
+  /*@ public behavior
+    @   requires buf != null;
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  @NonNull CompletableFuture<Void> write(@NonNull ByteBuf buf);
+
+  /*@ public behavior
+    @   requires consumer != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void onRawByteBuf(@NonNull Consumer<ByteBuf> consumer);
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  @Nullable Consumer<ByteBuf> getRawByteBufConsumer();
+
+  /*@ public behavior
+    @   requires buf != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  void writeDirect(@NonNull ByteBuf buf);
+
+}

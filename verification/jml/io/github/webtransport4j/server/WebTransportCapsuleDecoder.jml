@@ -1,0 +1,53 @@
+package io.github.webtransport4j.server;
+
+import static io.github.webtransport4j.server.WebTransportUtils.readVariableLengthInt;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.ByteBufUtil;
+import io.netty.channel.ChannelHandlerContext;
+import io.netty.handler.codec.ByteToMessageDecoder;
+import io.netty.handler.codec.quic.QuicChannel;
+import io.netty.handler.codec.quic.QuicStreamChannel;
+import java.util.List;
+import org.jspecify.annotations.NonNull;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public final class WebTransportCapsuleDecoder extends ByteToMessageDecoder {
+
+  //@ public static invariant DEFAULT_MAX_CAPSULE_LENGTH == 65536;
+
+  //@ spec_public
+  private final int maxCapsuleLength;
+
+  /*@ public behavior
+    @   signals_only RuntimeException;
+    @*/
+  public WebTransportCapsuleDecoder();
+
+  /*@ public behavior
+    @   signals_only RuntimeException;
+    @*/
+  public WebTransportCapsuleDecoder(int maxCapsuleLength);
+
+  /*@ public normal_behavior
+    @   assignable \nothing;
+    @   ensures \result == this.maxCapsuleLength;
+    @ pure
+    @*/
+  public int maxCapsuleLength();
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public void handlerAdded(@NonNull ChannelHandlerContext ctx);
+
+  /*@ also
+    @ protected behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  protected void decode( @NonNull ChannelHandlerContext ctx, @NonNull ByteBuf in, @NonNull List<Object> out);
+
+}

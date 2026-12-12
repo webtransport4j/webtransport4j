@@ -1,0 +1,44 @@
+package io.github.webtransport4j.client;
+
+import io.github.webtransport4j.server.Http3WtStreamFrameGuard;
+import io.github.webtransport4j.server.WebTransportAttributeKeys;
+import io.github.webtransport4j.server.WebTransportProtocolSpec;
+import io.github.webtransport4j.server.WebTransportUtils;
+import io.netty.buffer.Unpooled;
+import io.netty.channel.ChannelHandlerContext;
+import io.netty.channel.SimpleChannelInboundHandler;
+import io.netty.handler.codec.http3.Http3ControlStreamFrame;
+import io.netty.handler.codec.http3.Http3Settings;
+import io.netty.handler.codec.http3.Http3SettingsFrame;
+import io.netty.handler.codec.http3.Http3UnknownFrame;
+import io.netty.handler.codec.quic.QuicChannel;
+import io.netty.handler.codec.quic.QuicStreamChannel;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public class Http3ClientControlStreamHandler extends SimpleChannelInboundHandler<Http3ControlStreamFrame> {
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only Exception;
+    @*/
+  public void handlerAdded(@NonNull ChannelHandlerContext ctx) throws Exception;
+
+  /*@ public behavior
+    @   requires quic != null;
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public static void discardRetainedWebTransportSettings(@NonNull QuicChannel quic);
+
+  /*@ also
+    @ protected behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  protected void channelRead0( @NonNull ChannelHandlerContext ctx, @NonNull Http3ControlStreamFrame frame);
+
+}

@@ -1,0 +1,22 @@
+package io.github.webtransport4j.api;
+
+import org.reactivestreams.Publisher;
+import org.reactivestreams.Subscriber;
+
+public final class EmptyPublisher<T> implements Publisher<T> {
+
+  /*@ public normal_behavior
+    @   assignable \nothing;
+    @   ensures \result != null;
+    @ pure
+    @*/
+  public static <T> EmptyPublisher<T> instance();
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals (NullPointerException) s == null;
+    @   signals_only RuntimeException;
+    @*/
+  public void subscribe(Subscriber<? super T> s);
+}

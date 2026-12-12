@@ -1,0 +1,46 @@
+package io.github.webtransport4j.server;
+
+import org.jspecify.annotations.Nullable;
+
+public final class WebTransportProtocolSpec {
+
+  /*@ public normal_behavior
+    @   ensures \result <==> (settingValue == null || settingValue == 0L || settingValue == 1L);
+    @ pure
+    @*/
+  public static boolean isValidServerWtEnabledValue(@Nullable Long settingValue);
+
+  /*@ public normal_behavior
+    @   ensures \result <==> (settingValue != null && settingValue == 1L);
+    @ pure
+    @*/
+  public static boolean isServerWebTransportEnabled(@Nullable Long settingValue);
+
+  /*@ public normal_behavior
+    @   ensures \result <==> (candidateLimit > currentOrInitialLimit);
+    @ pure
+    @*/
+  public static boolean isStrictlyIncreasingLimit(long candidateLimit, long currentOrInitialLimit);
+
+  /*@ public normal_behavior
+    @   requires sessionId >= 0L && sessionId <= MAX_QUIC_VAR_INT;
+    @   ensures \result >= 0 && \result <= 16;
+    @   ensures !localInitiated ==> (\result == 0);
+    @ pure
+    @*/
+  public static int computeLocalStreamHeaderBytes(
+      boolean localInitiated, boolean bidirectional, long sessionId);
+
+  /*@ public normal_behavior
+    @   requires sessionId >= 0L && sessionId <= MAX_QUIC_VAR_INT;
+    @   requires appReliableOffset >= 0L && appReliableOffset <= MAX_QUIC_VAR_INT - 16;
+    @   ensures \result >= 0L && \result <= MAX_QUIC_VAR_INT;
+    @ also
+    @ public exceptional_behavior
+    @   requires appReliableOffset < 0L;
+    @   signals_only IllegalArgumentException;
+    @ pure
+    @*/
+  public static long computeResetReliableSize(
+      boolean localInitiated, boolean bidirectional, long sessionId, long appReliableOffset);
+}

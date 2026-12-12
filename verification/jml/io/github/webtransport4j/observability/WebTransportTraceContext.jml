@@ -1,0 +1,108 @@
+package io.github.webtransport4j.observability;
+
+import java.security.SecureRandom;
+import java.util.Locale;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
+
+public final class WebTransportTraceContext {
+
+  //@ public static invariant HEADER_TRACEPARENT != null;
+  //@ public static invariant HEADER_TRACESTATE != null;
+
+  //@ spec_public
+  private final String parentId;
+
+  //@ spec_public
+  private final String version;
+
+  //@ spec_public
+  private final String traceFlags;
+
+  //@ spec_public
+  private final @Nullable String tracestate;
+
+  //@ spec_public
+  private final String traceId;
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   signals_only RuntimeException;
+    @*/
+  public static @Nullable WebTransportTraceContext fromHeaders( @Nullable CharSequence traceparent, @Nullable CharSequence tracestate);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public static @NonNull WebTransportTraceContext createNew(boolean sampled);
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull WebTransportTraceContext createChildSpan();
+
+  /*@ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public @NonNull String toTraceparent();
+
+  /*@ public normal_behavior
+    @   assignable \nothing;
+    @   ensures \result == this.version;
+    @   ensures \result != null;
+    @ pure
+    @*/
+  public @NonNull String getVersion();
+
+  /*@ public normal_behavior
+    @   assignable \nothing;
+    @   ensures \result == this.traceId;
+    @   ensures \result != null;
+    @ pure
+    @*/
+  public @NonNull String getTraceId();
+
+  /*@ public normal_behavior
+    @   assignable \nothing;
+    @   ensures \result == this.parentId;
+    @   ensures \result != null;
+    @ pure
+    @*/
+  public @NonNull String getSpanId();
+
+  /*@ public normal_behavior
+    @   assignable \nothing;
+    @   ensures \result == this.traceFlags;
+    @   ensures \result != null;
+    @ pure
+    @*/
+  public @NonNull String getTraceFlags();
+
+  /*@ public behavior
+    @   assignable \nothing;
+    @   signals_only RuntimeException;
+    @*/
+  public boolean isSampled();
+
+  /*@ public normal_behavior
+    @   assignable \nothing;
+    @   ensures \result == this.tracestate;
+    @ pure
+    @*/
+  public @Nullable String getTracestate();
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   ensures \result != null;
+    @   signals_only RuntimeException;
+    @*/
+  public String toString();
+
+}
