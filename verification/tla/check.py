@@ -10,7 +10,7 @@ import sys
 import tempfile
 
 HERE = Path(__file__).resolve().parent
-CHECKSUM = "f2f243b0a8207e164e7291ef14d0c1fae7be9c7ff00f3b613a72fc407ac4e22a"
+CHECKSUM = "23fd7a13617b05a86f2ed3de0d86776968fa1f4096bbff2f5db98190728d091d"
 
 
 def run(jar, output, label, model, config, expected=None, diagnostic=False):

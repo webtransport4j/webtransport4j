@@ -30,8 +30,8 @@ from typing import Dict, List, Optional, Tuple
 REPO_ROOT = Path(__file__).resolve().parents[2]
 RFC_TLA_DIR = Path(__file__).resolve().parent / "tla"
 
-# Official tlaps/tlaplus v1.8.0 release asset SHA-256
-TLC_V180_SHA256 = "f2f243b0a8207e164e7291ef14d0c1fae7be9c7ff00f3b613a72fc407ac4e22a"
+# Official tlaplus/tlaplus v1.8.0 release asset SHA-256
+TLC_V180_SHA256 = "23fd7a13617b05a86f2ed3de0d86776968fa1f4096bbff2f5db98190728d091d"
 
 # Authoritative IETF RFC & Draft-17 wire codepoints
 NORMATIVE_CONSTANTS: Dict[str, Tuple[int | str, str]] = {
