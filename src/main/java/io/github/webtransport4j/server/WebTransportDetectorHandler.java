@@ -2,6 +2,7 @@ package io.github.webtransport4j.server;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
+import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandler;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelPipeline;
@@ -55,15 +56,25 @@ public final class WebTransportDetectorHandler extends ByteToMessageDecoder {
       return;
     }
     if (marker == WebTransportUtils.BI_STREAM_TYPE) {
-      if (ctx.channel() instanceof QuicStreamChannel) {
-        long streamId = ((QuicStreamChannel) ctx.channel()).streamId();
+      Channel channel = ctx.channel();
+      if (channel instanceof QuicStreamChannel) {
+        long streamId = ((QuicStreamChannel) channel).streamId();
         if (streamId == 0) {
           logger.warn(
               "❌ Malicious WT_STREAM (0x41) on streamId == 0: stream 0 cannot reference an"
                   + " established WebTransport session");
+          in.skipBytes(in.readableBytes());
+          detected = true;
           WebTransportUtils.rejectClientStream(ctx, WebTransportUtils.WT_BUFFERED_STREAM_REJECTED);
           return;
         }
+      }
+      if (!WebTransportUtils.hasAnySession(channel != null ? channel.parent() : null)) {
+        logger.warn("❌ Rejecting WT_STREAM (0x41) without an active WebTransport session");
+        in.skipBytes(in.readableBytes());
+        detected = true;
+        WebTransportUtils.rejectClientStream(ctx, WebTransportUtils.WT_BUFFERED_STREAM_REJECTED);
+        return;
       }
       if (logger.isDebugEnabled()) {
         logger.debug(
@@ -108,6 +119,7 @@ public final class WebTransportDetectorHandler extends ByteToMessageDecoder {
   private void hijackPipeline(@NonNull ChannelHandlerContext ctx) {
     ChannelPipeline p = ctx.pipeline();
     List<String> toRemove = new ObjectArrayList<>();
+    RawWebTransportHandler rawHandler = null;
     for (String name : p.names()) {
       ChannelHandler h = p.get(name);
       if (h == null) {
@@ -116,8 +128,11 @@ public final class WebTransportDetectorHandler extends ByteToMessageDecoder {
       if (h == this) {
         continue;
       }
+      if (h instanceof RawWebTransportHandler) {
+        rawHandler = (RawWebTransportHandler) h;
+        continue;
+      }
       if (h instanceof QuicGlobalSniffer
-          || h instanceof RawWebTransportHandler
           || h instanceof WebTransportStreamFrameDecoder
           || h instanceof MessageDispatcher
           || h instanceof GlobalTrafficShapingHandler
@@ -135,6 +150,12 @@ public final class WebTransportDetectorHandler extends ByteToMessageDecoder {
         }
       } catch (Exception e) {
         logger.warn("Failed removing handler: {}", name, e);
+      }
+    }
+    if (rawHandler != null) {
+      ChannelHandlerContext rawCtx = p.context(rawHandler);
+      if (rawCtx != null) {
+        rawHandler.beginClientHeaderWait(rawCtx);
       }
     }
     p.remove(this);

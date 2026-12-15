@@ -14,6 +14,7 @@ public final class WebTransportAttributeKeys {
 
   //@ public static invariant CONNECTION_DRAINING != null;
   //@ public static invariant REJECTED_CLIENT_STREAMS != null;
+  //@ public static invariant PENDING_CLIENT_STREAM_HEADERS != null;
   //@ public static invariant SERVER_KEY != null;
   //@ public static invariant SESSION_ID_KEY != null;
   //@ public static invariant SESSION_PATH_KEY != null;

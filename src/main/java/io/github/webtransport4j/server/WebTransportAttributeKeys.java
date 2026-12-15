@@ -19,6 +19,8 @@ public final class WebTransportAttributeKeys {
       AttributeKey.valueOf("wt.connection.draining");
   public static final AttributeKey<AtomicInteger> REJECTED_CLIENT_STREAMS =
       AttributeKey.valueOf("wt.connection.rejectedClientStreams");
+  public static final AttributeKey<AtomicInteger> PENDING_CLIENT_STREAM_HEADERS =
+      AttributeKey.valueOf("wt.connection.pendingClientStreamHeaders");
 
   // Session-related Attribute Keys
   public static final AttributeKey<WebTransportServer> SERVER_KEY =

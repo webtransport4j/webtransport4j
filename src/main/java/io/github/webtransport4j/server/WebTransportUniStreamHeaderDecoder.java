@@ -20,6 +20,9 @@ public class WebTransportUniStreamHeaderDecoder extends ByteToMessageDecoder {
 
   private boolean sessionHeaderRead = false;
 
+  private final WebTransportUtils.PendingHeaderGuard headerGuard =
+      new WebTransportUtils.PendingHeaderGuard();
+
   private final long streamType;
 
   public WebTransportUniStreamHeaderDecoder(long streamType) {
@@ -27,9 +30,33 @@ public class WebTransportUniStreamHeaderDecoder extends ByteToMessageDecoder {
   }
 
   @Override
+  public void handlerAdded(@NonNull ChannelHandlerContext ctx) throws Exception {
+    super.handlerAdded(ctx);
+    if (!sessionHeaderRead) {
+      headerGuard.begin(ctx, "unidirectional WebTransport stream", null);
+    }
+  }
+
+  @Override
+  protected void handlerRemoved0(@NonNull ChannelHandlerContext ctx) throws Exception {
+    headerGuard.release();
+    super.handlerRemoved0(ctx);
+  }
+
+  @Override
+  public void channelInactive(@NonNull ChannelHandlerContext ctx) throws Exception {
+    headerGuard.release();
+    super.channelInactive(ctx);
+  }
+
+  @Override
   protected void decode(
       @NonNull ChannelHandlerContext ctx, @NonNull ByteBuf in, @NonNull List<Object> out)
       throws Exception {
+    if (headerGuard.isRejected()) {
+      in.skipBytes(in.readableBytes());
+      return;
+    }
     if (!sessionHeaderRead) {
       in.markReaderIndex();
       long sessionId = readVariableLengthInt(in);
@@ -38,10 +65,12 @@ public class WebTransportUniStreamHeaderDecoder extends ByteToMessageDecoder {
         return;
       }
       if (!WebTransportUtils.initializeClientStream(ctx, this.streamType, sessionId)) {
+        headerGuard.markRejectedAndRelease();
         in.skipBytes(in.readableBytes());
         return;
       }
       sessionHeaderRead = true;
+      headerGuard.complete();
     }
     if (!in.isReadable()) {
       return;
@@ -53,6 +82,18 @@ public class WebTransportUniStreamHeaderDecoder extends ByteToMessageDecoder {
     }
     ctx.pipeline().replace(this, "uniStreamPayloadHandler", ZeroGcUniStreamHandler.INSTANCE);
     out.add(in.readRetainedSlice(in.readableBytes()));
+  }
+
+  @Override
+  protected void decodeLast(
+      @NonNull ChannelHandlerContext ctx, @NonNull ByteBuf in, @NonNull List<Object> out)
+      throws Exception {
+    super.decodeLast(ctx, in, out);
+    if (!sessionHeaderRead && !headerGuard.isRejected() && !ctx.isRemoved()) {
+      in.skipBytes(in.readableBytes());
+      headerGuard.reject(
+          ctx, "unidirectional WebTransport stream closed before Session ID", null, true);
+    }
   }
 
   /**

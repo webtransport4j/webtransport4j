@@ -6,6 +6,8 @@ import io.netty.buffer.Unpooled;
 import io.netty.channel.ChannelDuplexHandler;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelPromise;
+import io.netty.channel.socket.ChannelInputShutdownEvent;
+import io.netty.channel.socket.ChannelInputShutdownReadComplete;
 import io.netty.handler.codec.quic.QuicChannel;
 import io.netty.handler.codec.quic.QuicStreamChannel;
 import io.netty.handler.codec.quic.QuicStreamType;
@@ -35,6 +37,13 @@ class RawWebTransportHandler extends ChannelDuplexHandler {
     @   signals_only Exception;
     @*/
   public void channelInactive(@NonNull ChannelHandlerContext ctx) throws Exception;
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only Exception;
+    @*/
+  public void userEventTriggered(@NonNull ChannelHandlerContext ctx, @NonNull Object evt) throws Exception;
 
   /*@ also
     @ public behavior

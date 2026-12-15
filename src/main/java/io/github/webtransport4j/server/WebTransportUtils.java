@@ -17,8 +17,10 @@ import io.netty.handler.codec.quic.QuicStreamType;
 import io.netty.handler.traffic.ChannelTrafficShapingHandler;
 import io.netty.handler.traffic.GlobalTrafficShapingHandler;
 import io.netty.util.Attribute;
+import io.netty.util.AttributeKey;
 import io.netty.util.concurrent.Future;
 import io.netty.util.concurrent.Promise;
+import io.netty.util.concurrent.ScheduledFuture;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -27,6 +29,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.OptionalLong;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -1187,35 +1190,239 @@ public class WebTransportUtils {
     return true;
   }
 
+  /**
+   * Returns true if the parent connection has at least one active WebTransport session, or if the
+   * parent is not a server-managed {@link QuicChannel} with a session manager attached.
+   */
+  static boolean hasAnySession(@Nullable Channel parent) {
+    if (!(parent instanceof QuicChannel)) {
+      return true;
+    }
+    Attribute<WebTransportSessionManager> mgrAttr =
+        parent.attr(WebTransportAttributeKeys.WT_SESSION_MGR);
+    WebTransportSessionManager mgr = mgrAttr != null ? mgrAttr.get() : null;
+    return mgr == null || mgr.sessionsSize() > 0;
+  }
+
+  /**
+   * Reserves one slot from the connection's concurrent pending-stream-header budget.
+   *
+   * @return true if a slot was acquired (or no parent {@link QuicChannel} applies), false if full
+   */
+  static boolean tryAcquirePendingHeaderSlot(@Nullable Channel parent) {
+    if (!(parent instanceof QuicChannel)) {
+      return true;
+    }
+    AtomicInteger pending =
+        getOrInitCounter(parent, WebTransportAttributeKeys.PENDING_CLIENT_STREAM_HEADERS);
+    if (pending == null) {
+      return true;
+    }
+    int limit =
+        Math.max(
+            1,
+            WebTransportConfig.getInt(
+                "webtransport4j.webtransport.max.pending.header.streams.per.connection", 16));
+    if (pending.incrementAndGet() > limit) {
+      pending.decrementAndGet();
+      return false;
+    }
+    return true;
+  }
+
+  /** Releases one slot previously acquired via {@link #tryAcquirePendingHeaderSlot(Channel)}. */
+  static void releasePendingHeaderSlot(@Nullable Channel parent) {
+    if (!(parent instanceof QuicChannel)) {
+      return;
+    }
+    Attribute<AtomicInteger> attr =
+        parent.attr(WebTransportAttributeKeys.PENDING_CLIENT_STREAM_HEADERS);
+    AtomicInteger pending = attr != null ? attr.get() : null;
+    if (pending != null) {
+      pending.updateAndGet(v -> v > 0 ? v - 1 : 0);
+    }
+  }
+
+  /** Resolves the timeout (in milliseconds) allowed to complete a client stream header. */
+  static long resolveStreamHeaderTimeoutMs() {
+    return Math.max(
+        1L, WebTransportConfig.getLong("webtransport4j.webtransport.stream.header.timeout.ms", 2000L));
+  }
+
+  /** Signal the protocol error on a {@link QuicStreamChannel} and record the rejection. */
+  static void rejectStreamChannel(@NonNull QuicStreamChannel stream, int error) {
+    rejectChannel(stream, stream.newPromise(), error);
+  }
+
   /** Signal the protocol error and release local channel ownership even without peer FIN. */
-  static void rejectClientStream(ChannelHandlerContext ctx, int error) {
+  static void rejectClientStream(@NonNull ChannelHandlerContext ctx, int error) {
+    Channel channel = ctx.channel();
+    if (channel == null) {
+      return;
+    }
+    ChannelPromise promise = ctx.newPromise();
+    if (promise == null && channel instanceof QuicStreamChannel) {
+      promise = channel.newPromise();
+    }
+    rejectChannel(channel, promise, error);
+  }
+
+  private static void rejectChannel(
+      @NonNull Channel channel, @Nullable ChannelPromise promise, int error) {
     try {
-      ((QuicStreamChannel) ctx.channel()).shutdown(error, ctx.newPromise());
+      if (channel instanceof QuicStreamChannel) {
+        ChannelPromise shutdownPromise = promise != null ? promise : channel.newPromise();
+        ((QuicStreamChannel) channel).shutdown(error, shutdownPromise);
+      }
     } finally {
-      ctx.channel().close();
-      Channel parent = ctx.channel().parent();
+      channel.close();
+      Channel parent = channel.parent();
       if (parent instanceof QuicChannel) {
-        Attribute<AtomicInteger> attribute =
-            parent.attr(WebTransportAttributeKeys.REJECTED_CLIENT_STREAMS);
-        if (attribute != null) {
-          AtomicInteger rejected = attribute.get();
-          if (rejected == null) {
-            AtomicInteger candidate = new AtomicInteger();
-            AtomicInteger existing = attribute.setIfAbsent(candidate);
-            rejected = existing == null ? candidate : existing;
-          }
-          int limit = Math.max(1, WebTransportConfig.getInt(
-              "webtransport4j.webtransport.max.rejected.streams.per.connection", 64));
-          if (rejected.incrementAndGet() == limit) {
+        AtomicInteger rejected =
+            getOrInitCounter(parent, WebTransportAttributeKeys.REJECTED_CLIENT_STREAMS);
+        if (rejected != null) {
+          int limit =
+              Math.max(
+                  1,
+                  WebTransportConfig.getInt(
+                      "webtransport4j.webtransport.max.rejected.streams.per.connection", 64));
+          if (rejected.incrementAndGet() >= limit) {
             // Netty retains remotely-created stream entries until peer FIN/RESET, even after local
             // close. Bound peers that ignore STOP_SENDING by retiring the abusive connection.
             logger.warn("Closing QUIC connection after {} rejected WebTransport streams", limit);
-            ((QuicChannel) parent).close(true,
-                (int) io.netty.handler.codec.http3.Http3ErrorCode.H3_EXCESSIVE_LOAD.code(),
-                Unpooled.EMPTY_BUFFER);
+            ((QuicChannel) parent)
+                .close(
+                    true,
+                    (int) io.netty.handler.codec.http3.Http3ErrorCode.H3_EXCESSIVE_LOAD.code(),
+                    Unpooled.EMPTY_BUFFER);
           }
         }
       }
+    }
+  }
+
+  private static @Nullable AtomicInteger getOrInitCounter(
+      @NonNull Channel channel, @NonNull AttributeKey<AtomicInteger> key) {
+    Attribute<AtomicInteger> attribute = channel.attr(key);
+    if (attribute == null) {
+      return null;
+    }
+    AtomicInteger counter = attribute.get();
+    if (counter == null) {
+      AtomicInteger candidate = new AtomicInteger();
+      AtomicInteger existing = attribute.setIfAbsent(candidate);
+      counter = existing == null ? candidate : existing;
+    }
+    return counter;
+  }
+
+  /**
+   * Shared per-stream guard that bounds concurrent pending client WT stream headers and enforces a
+   * header-completion timeout so peers cannot stall streams indefinitely without a Session ID.
+   */
+  static final class PendingHeaderGuard {
+    private boolean slotAcquired;
+    private boolean rejected;
+    private boolean completed;
+    private @Nullable ScheduledFuture<?> timeoutFuture;
+    private @Nullable Channel pendingParent;
+
+    boolean isActive() {
+      return slotAcquired;
+    }
+
+    boolean isRejected() {
+      return rejected;
+    }
+
+    boolean begin(
+        @NonNull ChannelHandlerContext ctx,
+        @NonNull String streamKind,
+        @Nullable Runnable onBeforeReject) {
+      if (completed || rejected || slotAcquired) {
+        return !rejected;
+      }
+      Channel channel = ctx.channel();
+      Channel parent = channel != null ? channel.parent() : null;
+      if (!hasAnySession(parent)) {
+        reject(ctx, streamKind + ": no active WebTransport session", onBeforeReject, false);
+        return false;
+      }
+      if (!tryAcquirePendingHeaderSlot(parent)) {
+        reject(ctx, streamKind + ": pending header limit exceeded", onBeforeReject, false);
+        return false;
+      }
+      slotAcquired = true;
+      pendingParent = parent;
+      if (ctx.executor() != null) {
+        long timeoutMs = resolveStreamHeaderTimeoutMs();
+        timeoutFuture =
+            ctx.executor()
+                .schedule(
+                    () -> onTimeout(ctx, streamKind, timeoutMs, onBeforeReject),
+                    timeoutMs,
+                    TimeUnit.MILLISECONDS);
+      }
+      return true;
+    }
+
+    void complete() {
+      completed = true;
+      release();
+    }
+
+    void markRejectedAndRelease() {
+      rejected = true;
+      release();
+    }
+
+    void reject(
+        @NonNull ChannelHandlerContext ctx,
+        @NonNull String reason,
+        @Nullable Runnable onBeforeReject,
+        boolean requireOpen) {
+      if (rejected) {
+        return;
+      }
+      rejected = true;
+      release();
+      if (onBeforeReject != null) {
+        onBeforeReject.run();
+      }
+      Channel channel = ctx.channel();
+      if (channel != null && (!requireOpen || channel.isOpen())) {
+        logger.warn("❌ Rejecting {}", reason);
+        rejectClientStream(ctx, WT_BUFFERED_STREAM_REJECTED);
+      }
+    }
+
+    void release() {
+      ScheduledFuture<?> future = timeoutFuture;
+      if (future != null) {
+        timeoutFuture = null;
+        future.cancel(false);
+      }
+      if (slotAcquired) {
+        slotAcquired = false;
+        releasePendingHeaderSlot(pendingParent);
+        pendingParent = null;
+      }
+    }
+
+    private void onTimeout(
+        @NonNull ChannelHandlerContext ctx,
+        @NonNull String streamKind,
+        long timeoutMs,
+        @Nullable Runnable onBeforeReject) {
+      timeoutFuture = null;
+      if (completed || rejected || ctx.isRemoved()) {
+        return;
+      }
+      reject(
+          ctx,
+          streamKind + " after " + timeoutMs + " ms without Session ID",
+          onBeforeReject,
+          true);
     }
   }
 }

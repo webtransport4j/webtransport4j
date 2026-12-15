@@ -21,10 +21,38 @@ public class WebTransportUniStreamHeaderDecoder extends ByteToMessageDecoder {
   public WebTransportUniStreamHeaderDecoder(long streamType);
 
   /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only Exception;
+    @*/
+  public void handlerAdded(@NonNull ChannelHandlerContext ctx) throws Exception;
+
+  /*@ also
+    @ protected behavior
+    @   assignable \everything;
+    @   signals_only Exception;
+    @*/
+  protected void handlerRemoved0(@NonNull ChannelHandlerContext ctx) throws Exception;
+
+  /*@ also
+    @ public behavior
+    @   assignable \everything;
+    @   signals_only Exception;
+    @*/
+  public void channelInactive(@NonNull ChannelHandlerContext ctx) throws Exception;
+
+  /*@ also
     @ protected behavior
     @   assignable \everything;
     @   signals_only Exception;
     @*/
   protected void decode( @NonNull ChannelHandlerContext ctx, @NonNull ByteBuf in, @NonNull List<Object> out) throws Exception;
+
+  /*@ also
+    @ protected behavior
+    @   assignable \everything;
+    @   signals_only Exception;
+    @*/
+  protected void decodeLast( @NonNull ChannelHandlerContext ctx, @NonNull ByteBuf in, @NonNull List<Object> out) throws Exception;
 
 }

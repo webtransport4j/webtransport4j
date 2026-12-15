@@ -6,6 +6,8 @@ import io.netty.buffer.Unpooled;
 import io.netty.channel.ChannelDuplexHandler;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelPromise;
+import io.netty.channel.socket.ChannelInputShutdownEvent;
+import io.netty.channel.socket.ChannelInputShutdownReadComplete;
 import io.netty.handler.codec.quic.QuicChannel;
 import io.netty.handler.codec.quic.QuicStreamChannel;
 import io.netty.handler.codec.quic.QuicStreamType;
@@ -26,26 +28,65 @@ class RawWebTransportHandler extends ChannelDuplexHandler {
 
   private boolean outboundHeaderSent = false;
 
+  private final WebTransportUtils.PendingHeaderGuard headerGuard =
+      new WebTransportUtils.PendingHeaderGuard();
+
   private ByteBuf cumulation = null;
 
   public RawWebTransportHandler() {}
 
+  void beginClientHeaderWait(@NonNull ChannelHandlerContext ctx) {
+    if (protocolHeaderConsumed || headerGuard.isRejected() || isBypassedClientHeader(ctx)) {
+      return;
+    }
+    headerGuard.begin(ctx, "bidirectional WebTransport stream", this::releaseCumulation);
+  }
+
   @Override
   public void handlerRemoved(@NonNull ChannelHandlerContext ctx) throws Exception {
-    if (cumulation != null) {
-      cumulation.release();
-      cumulation = null;
-    }
+    headerGuard.release();
+    releaseCumulation();
     super.handlerRemoved(ctx);
   }
 
   @Override
   public void channelInactive(@NonNull ChannelHandlerContext ctx) throws Exception {
-    if (cumulation != null) {
-      cumulation.release();
-      cumulation = null;
-    }
+    headerGuard.release();
+    releaseCumulation();
     super.channelInactive(ctx);
+  }
+
+  @Override
+  public void userEventTriggered(@NonNull ChannelHandlerContext ctx, @NonNull Object evt)
+      throws Exception {
+    if ((evt instanceof ChannelInputShutdownEvent
+            || evt instanceof ChannelInputShutdownReadComplete)
+        && !protocolHeaderConsumed
+        && !headerGuard.isRejected()
+        && !isBypassedClientHeader(ctx)
+        && (cumulation != null || headerGuard.isActive())) {
+      headerGuard.reject(
+          ctx,
+          "bidirectional WebTransport stream closed before Session ID",
+          this::releaseCumulation,
+          true);
+      return;
+    }
+    super.userEventTriggered(ctx, evt);
+  }
+
+  private static boolean isBypassedClientHeader(@NonNull ChannelHandlerContext ctx) {
+    if (ctx.channel() == null) {
+      return true;
+    }
+    Attribute<Boolean> connectStreamAttr =
+        ctx.channel().attr(WebTransportAttributeKeys.CONNECT_STREAM);
+    if (connectStreamAttr != null && Boolean.TRUE.equals(connectStreamAttr.get())) {
+      return true;
+    }
+    Attribute<Boolean> serverInitiatedAttr =
+        ctx.channel().attr(WebTransportAttributeKeys.SERVER_INITIATED_KEY);
+    return serverInitiatedAttr != null && Boolean.TRUE.equals(serverInitiatedAttr.get());
   }
 
   @Override
@@ -72,11 +113,19 @@ class RawWebTransportHandler extends ChannelDuplexHandler {
         }
       }
       if (!protocolHeaderConsumed) {
+        if (headerGuard.isRejected()) {
+          data.release();
+          return;
+        }
         StreamHeader header = null;
         if (cumulation == null) {
           header = readStreamHeader(data);
         }
         if (header == null) {
+          if (!headerGuard.begin(ctx, "bidirectional WebTransport stream", this::releaseCumulation)) {
+            data.release();
+            return;
+          }
           if (!accumulateHeaderBytes(ctx, data)) {
             data.release();
             return;
@@ -89,11 +138,13 @@ class RawWebTransportHandler extends ChannelDuplexHandler {
           releaseCumulation();
         }
         if (!WebTransportUtils.initializeClientStream(ctx, header.streamType, header.sessionId)) {
+          headerGuard.markRejectedAndRelease();
           releaseCumulation();
           data.release();
           return;
         }
         protocolHeaderConsumed = true;
+        headerGuard.complete();
         if (!data.isReadable()) {
           data.release();
           return;
@@ -167,14 +218,7 @@ class RawWebTransportHandler extends ChannelDuplexHandler {
   }
 
   private void rejectMalformedStreamHeader(@NonNull ChannelHandlerContext ctx) {
-    logger.warn("❌ Malformed WebTransport stream header");
-    releaseCumulation();
-    if (ctx.channel() instanceof QuicStreamChannel) {
-      ((QuicStreamChannel) ctx.channel())
-          .shutdown(WebTransportUtils.WT_BUFFERED_STREAM_REJECTED, ctx.newPromise());
-    } else {
-      ctx.close();
-    }
+    headerGuard.reject(ctx, "malformed WebTransport stream header", this::releaseCumulation, false);
   }
 
   private void releaseCumulation() {
