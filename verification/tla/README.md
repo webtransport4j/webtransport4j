@@ -16,7 +16,7 @@ python3 verification/tla/check.py --jar /tmp/tla2tools.jar --output /tmp/webtran
 ```
 
 The runner verifies SHA-256
-`f2f243b0a8207e164e7291ef14d0c1fae7be9c7ff00f3b613a72fc407ac4e22a`
+`23fd7a13617b05a86f2ed3de0d86776968fa1f4096bbff2f5db98190728d091d`
 before executing the downloaded JAR. It runs the lifecycle/admission checks, six additional concurrency models,
 negative controls, and retained counterexamples for unguarded historical abstractions. A negative control passes only when TLC
 reports its expected invariant violation; parser errors and unrelated failures
@@ -25,9 +25,10 @@ Without that option, temporary output is removed when the run ends. Each check
 has a two-minute timeout and uses one worker for reproducibility.
 
 This pin matches the [official v1.8.0 release asset](https://github.com/tlaplus/tlaplus/releases/tag/v1.8.0)
-published on 2026-12-11, with SHA-256 confirmed against GitHub's release metadata
-and a fresh download. The verified GitHub release asset ID is `863770869`. The previous artifact at
+published on 2026-12-15, with SHA-256 confirmed against GitHub's release metadata
+and a fresh download. The verified GitHub release asset ID is `882773689`. Previous artifacts at
 the same URL had SHA-256
+`f2f243b0a8207e164e7291ef14d0c1fae7be9c7ff00f3b613a72fc407ac4e22a` (asset ID `863770869`) and
 `e1f11b75c4b5bc4478ba0ac5cb6ae28e40a01b0016bc33e0aa97da22dfdbcd7f`.
 Replacing a release asset does not automatically authorize a new checksum:
 verify its provenance and rerun all models before updating the pin.
